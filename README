@@ -1,0 +1,13 @@
+
+
+compile command:
+    cmake -S . -B build
+    cmake --build build
+
+Play a local video on the Pi:
+    ./build/pi_stream --file videos/brooklyn-daytime.mp4
+
+Open http://127.0.0.1:8080/stream on the Pi. To view from another machine,
+pass the Pi's LAN IP after the path and open http://<pi-ip>:8080/stream
+on that machine. Playback starts when the program launches and exits at EOF.
+The preview streams JPEG video frames without audio.
