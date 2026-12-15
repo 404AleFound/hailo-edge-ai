@@ -6,13 +6,12 @@ namespace hailo_edge_ai{
 
 /*
 ==============================================================
-模型输入输出类型定义
+模型数据类型定义
 ==============================================================
 */
 
 // 输出类型基类
 struct ResFrame {
-    virtual ~ResFrame() = default;
     std::uint64_t fId = 0;
 };
 
@@ -45,31 +44,34 @@ struct DetFrame : public ResFrame{
 ==============================================================
 */
 
+// 统一的深度学习算法模型基类
 template <typename Result>
 class Model{
 public:
     virtual ~Model() = default;
-    virtual bool predict(const Frame&, const Result*) = 0; 
+    virtual bool predict(const Frame&, Result&) = 0; 
 };
 
+// 目标检测算法
 class Detector final : public Model<DetFrame>{
 private:
     struct Impl;
-    std::unique_ptr<Impl> m_impl;
+    std::unique_ptr<Impl> impl_;
 public:
-    Detector();
-    ~Detector();
-    bool predict(const Frame&, const DetFrame*) override;
+    explicit Detector(const std::string& hef_path);
+    ~Detector() override;
+    bool predict(const Frame& frame, DetFrame& result) override;
 
 };
 
+// 图像分类算法
 class Classifier final : public Model<ClsFrame>{
 private:
     struct Impl;
-    std::unique_ptr<Impl> m_impl;
+    std::unique_ptr<Impl> impl_;
 public:
     Classifier();
     ~Classifier();
-    bool predict(const Frame&, const ClsFrame*) override;
+    bool predict(const Frame& frame, ClsFrame& result) override;
 };
 }

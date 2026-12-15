@@ -47,6 +47,21 @@ static void produce(VideoSource& source, JpegBuffer& buffer) {
     }
 }
 
+void
+pipeline()
+{
+    // Device 输出图像到 raw_frame_queue 中
+
+    // Pre-Processor 从 raw_frame_queue 中取出 raw_frame
+    // 将 raw_frame 加工为适合模型输入的尺寸，放入 prepared_frame_queue
+
+    // Car_Detector/Car_classifier/... 从 prepared_frame_queue 取出对象
+    // 算法经过运算后，将对应的结果放入 res_frame_queue 中
+
+    // Render 从 res_frame_queue 中取出需要可视化的对象
+    // 将其可视化后进行推流
+};
+
 int main(int argc, char** argv) {
     std::signal(SIGPIPE, SIG_IGN);
     std::signal(SIGINT, quit);

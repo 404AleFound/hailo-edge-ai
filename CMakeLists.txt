@@ -30,6 +30,12 @@ add_executable(test_logging tests/logging.cpp)
 target_link_libraries(test_logging PRIVATE logging)
 add_test(NAME logging COMMAND test_logging)
 
+add_executable(test_queue tests/queue.cpp)
+target_include_directories(test_queue PRIVATE include)
+target_link_libraries(test_queue PRIVATE Threads::Threads)
+add_test(NAME queue COMMAND test_queue)
+set_tests_properties(queue PROPERTIES TIMEOUT 15)
+
 set(preview_tests frame jpeg http)
 if(NOT HTTP_ONLY)
     list(APPEND preview_tests video)
