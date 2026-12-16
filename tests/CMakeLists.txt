@@ -20,3 +20,21 @@ foreach(id S01 S02 S03 S04 S05 S06 S07 S08 S09 S10 S11)
     add_test(NAME scheduler_${id} COMMAND test_scheduler ${id})
     set_tests_properties(scheduler_${id} PROPERTIES TIMEOUT 15)
 endforeach()
+
+add_executable(test_executor executor.cpp ../src/cpu_executor.cpp
+               ../src/fifo_scheduler.cpp ../src/task.cpp)
+target_compile_features(test_executor PRIVATE cxx_std_17)
+target_include_directories(test_executor PRIVATE ../include ${OpenCV_INCLUDE_DIRS})
+target_compile_options(test_executor PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(test_executor PRIVATE Threads::Threads ${OpenCV_LIBS})
+add_test(NAME executor COMMAND test_executor)
+set_tests_properties(executor PROPERTIES TIMEOUT 15)
+
+add_executable(test_pipeline pipeline.cpp ../src/pipeline.cpp ../src/graph_builder.cpp
+               ../src/task.cpp ../src/cpu_executor.cpp ../src/fifo_scheduler.cpp)
+target_compile_features(test_pipeline PRIVATE cxx_std_17)
+target_include_directories(test_pipeline PRIVATE ../include ${OpenCV_INCLUDE_DIRS})
+target_compile_options(test_pipeline PRIVATE -Wall -Wextra -Wpedantic)
+target_link_libraries(test_pipeline PRIVATE Threads::Threads ${OpenCV_LIBS})
+add_test(NAME pipeline COMMAND test_pipeline)
+set_tests_properties(pipeline PROPERTIES TIMEOUT 15)

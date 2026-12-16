@@ -1,77 +1,112 @@
 #include "scheduler/fifo_scheduler.hpp"
-
 #include <algorithm>
 #include <stdexcept>
 #include <utility>
 
 namespace vvision {
 
+FIFOScheduler::FIFOScheduler()
+{
+    for (auto d : {DeviceType::CPU, DeviceType::NPU, DeviceType::GPU, DeviceType::Mock})
+        ready_queues_.try_emplace(d);
+}
+
 void FIFOScheduler::submit(WorkItem item)
 {
     if (!item.context) throw std::invalid_argument("Missing frame context");
-
-    std::lock_guard<std::mutex> lock(mutex_);
-    if (item.context->cancelled.load()) return;
-
-    // 从任务图读取设备类型，避免在 WorkItem 中重复保存
     const auto task = item.context->task_graph.getTask(item.task_id);
     if (!task) throw std::invalid_argument("Unknown task ID");
-    if (task->state != TaskState::Ready)
-        throw std::logic_error("Task is not ready");
+    if (task->state != TaskState::Ready) throw std::logic_error("Task is not ready");
 
-    auto& queue = ready_queues_[task->device];
-
-    // 不同帧可以使用相同的任务编号，同一工作项只排队一次
-    const auto duplicate = [&](const WorkItem& queued) {
-        return queued.context->frame->id == item.context->frame->id &&
-               queued.task_id == item.task_id;
-    };
-    if (std::none_of(queue.begin(), queue.end(), duplicate))
-        queue.push_back(std::move(item));
+    auto& q = ready_queues_.at(task->device);
+    {
+        std::lock_guard<std::mutex> lock(q.mutex);
+        if (q.closed) throw std::logic_error("Device queue closed");
+        if (item.context->cancelled.load()) return;
+        for (const auto& x : q.items)
+            if (x.context->frame->id == item.context->frame->id && x.task_id == item.task_id)
+                return;
+        q.items.push_back(std::move(item));
+    }
+    q.not_empty.notify_one();
 }
 
-std::optional<WorkItem> FIFOScheduler::tryNext(DeviceType device)
+std::optional<WorkItem> FIFOScheduler::take(DeviceType device, bool wait)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = ready_queues_.find(device);
-    if (it == ready_queues_.end()) return std::nullopt;
-
-    // 只取指定设备的队首，跳过排队期间被取消的任务
-    auto& queue = it->second;
-    while (!queue.empty()) {
-        auto item = std::move(queue.front());
-        queue.pop_front();
-        if (item.context->cancelled.load()) continue;
-
-        // 执行器接收后再调用 markRunning，拒绝时仍可重新提交
-        const auto task = item.context->task_graph.getTask(item.task_id);
-        if (task && task->state == TaskState::Ready) return item;
+    auto& q = ready_queues_.at(device);
+    std::unique_lock<std::mutex> lock(q.mutex);
+    for (;;) {
+        if (wait) q.not_empty.wait(lock, [&]{ return q.closed || !q.items.empty(); });
+        if (q.items.empty()) return std::nullopt;
+        auto item = std::move(q.items.front());
+        q.items.pop_front();
+        auto task = item.context->task_graph.getTask(item.task_id);
+        if (!item.context->cancelled.load() && task && task->state == TaskState::Ready) {
+            // 阻塞领取和在途计数在同一把锁下完成，避免 waitIdle 提前返回。
+            if (wait) ++q.active;
+            if (q.items.empty() && !q.active) q.idle.notify_all();
+            return item;
+        }
+        if (q.items.empty() && !q.active) q.idle.notify_all();
     }
-    return std::nullopt;
+}
+
+std::optional<WorkItem> FIFOScheduler::tryNext(DeviceType d) { return take(d, false); }
+std::optional<WorkItem> FIFOScheduler::waitNext(DeviceType d) { return take(d, true); }
+
+void FIFOScheduler::workerDone(DeviceType d)
+{
+    auto& q = ready_queues_.at(d);
+    std::lock_guard<std::mutex> lock(q.mutex);
+    if (!q.active) throw std::logic_error("Unmatched workerDone");
+    if (--q.active == 0 && q.items.empty()) q.idle.notify_all();
+}
+
+void FIFOScheduler::waitIdle(DeviceType d)
+{
+    auto& q = ready_queues_.at(d);
+    std::unique_lock<std::mutex> lock(q.mutex);
+    q.idle.wait(lock, [&]{ return !q.active && q.items.empty(); });
+}
+
+void FIFOScheduler::closeDevice(DeviceType d)
+{
+    auto& q = ready_queues_.at(d);
+    {
+        std::lock_guard<std::mutex> lock(q.mutex);
+        q.closed = true;
+    }
+    q.not_empty.notify_all();
+}
+
+void FIFOScheduler::shutdown()
+{
+    for (auto& entry : ready_queues_) closeDevice(entry.first);
 }
 
 void FIFOScheduler::onTaskFinished(const WorkItem&, double)
 {
-    // FIFO 的顺序不受历史执行耗时影响
+    // FIFO 不根据历史执行耗时调整顺序。
 }
 
 std::size_t FIFOScheduler::pendingCount() const
 {
-    std::lock_guard<std::mutex> lock(mutex_);
     std::size_t count = 0;
-    for (const auto& entry : ready_queues_) count += entry.second.size();
+    for (const auto& entry : ready_queues_) {
+        std::lock_guard<std::mutex> lock(entry.second.mutex);
+        count += entry.second.items.size();
+    }
     return count;
 }
 
 void FIFOScheduler::cancelFrame(FrameId id)
 {
-    std::lock_guard<std::mutex> lock(mutex_);
-    // 从所有设备队列移除该帧，保留其他帧的相对顺序
     for (auto& entry : ready_queues_) {
-        auto& queue = entry.second;
-        auto removed = std::remove_if(queue.begin(), queue.end(),
-            [id](const WorkItem& item) { return item.context->frame->id == id; });
-        queue.erase(removed, queue.end());
+        auto& q = entry.second;
+        std::lock_guard<std::mutex> lock(q.mutex);
+        q.items.erase(std::remove_if(q.items.begin(), q.items.end(),
+            [id](const WorkItem& item){ return item.context->frame->id == id; }), q.items.end());
+        if (q.items.empty() && !q.active) q.idle.notify_all();
     }
 }
 

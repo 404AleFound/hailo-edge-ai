@@ -6,22 +6,17 @@
 
 namespace vvision {
 
-using Completion = std::function<void(AlgorithmResult)>;
+using Completion = std::function<void(const WorkItem&, AlgorithmResult)>;
 
 class IExecutor {
 public:
 
     virtual ~IExecutor() = default;
 
-    // Return false on rejection. Accepted work completes exactly once.
-
-    virtual bool submit(WorkItem item, Completion done) = 0;
-
+    // 工作线程从调度器领取任务，完成回调由创建执行器时指定。
+    virtual void start() = 0;
     virtual void waitAll() = 0;
-};
-
-class CPUExecutor {
-
+    virtual void shutdown() = 0;
 };
 
 class NPUExecutor {
@@ -32,4 +27,4 @@ class GPUExecutor {
 
 };
 
-} // namespace hailo_edge_ai::vision_v2
+} // namespace vvision

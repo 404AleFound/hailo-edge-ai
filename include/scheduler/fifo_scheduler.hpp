@@ -2,6 +2,7 @@
 
 #include "scheduler.hpp"
 
+#include <condition_variable>
 #include <deque>
 #include <mutex>
 #include <unordered_map>
@@ -11,6 +12,12 @@ namespace vvision {
 // 每种设备各自维护一个先进先出队列
 class FIFOScheduler final : public IScheduler {
 public:
+    FIFOScheduler();
+    std::optional<WorkItem> waitNext(DeviceType device) override;
+    void workerDone(DeviceType device) override;
+    void waitIdle(DeviceType device) override;
+    void closeDevice(DeviceType device) override;
+    void shutdown() override;
     void submit(WorkItem item) override;
     std::optional<WorkItem> tryNext(DeviceType device) override;
     void onTaskFinished(const WorkItem&, double execution_ms) override;
@@ -20,8 +27,16 @@ public:
     void cancelFrame(FrameId id) override;
 
 private:
-    mutable std::mutex mutex_;
-    std::unordered_map<DeviceType, std::deque<WorkItem>> ready_queues_;
+    struct DeviceQueue {
+        std::deque<WorkItem> items;
+        mutable std::mutex mutex;
+        std::condition_variable not_empty, idle;
+        std::size_t active = 0;
+        bool closed = false;
+    };
+
+    std::optional<WorkItem> take(DeviceType device, bool wait);
+    std::unordered_map<DeviceType, DeviceQueue> ready_queues_;
 };
 
 } // namespace vvision
