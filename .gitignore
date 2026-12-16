@@ -1,9 +1,11 @@
-
 build/*
+
 videos/*
 
 .vscode/
 
 hefs/
+
+*.log
 
 

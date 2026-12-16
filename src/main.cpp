@@ -2,12 +2,19 @@
 #include "jpeg.hpp"
 #include "logging.hpp"
 #include "video.hpp"
+#include "../include/core/bqueue.hpp"
+#include "../include/frame.hpp"
+#include "../include/model.hpp"
 
 #include <csignal>
 #include <cstdlib>
 #include <thread>
+#include <opencv2/opencv.hpp>
+#include <opencv2/highgui.hpp>
+#include <opencv2/core/matx.hpp>
+#include <opencv2/imgcodecs.hpp>
 
-using namespace hailo_edge_ai;
+namespace hailo_edge_ai {
 
 static std::atomic_bool stop{false};
 static_assert(std::atomic_bool::is_always_lock_free);
@@ -26,7 +33,7 @@ static std::unique_ptr<VideoSource> createVideoSource(const std::string& mode,
 
 static void produce(VideoSource& source, JpegBuffer& buffer) {
     JpegEncoder encoder;
-    Frame frame;
+    RawFrame frame;
     auto stats = Clock::now();
     int count = 0;
     int encoded = 0;
@@ -48,18 +55,31 @@ static void produce(VideoSource& source, JpegBuffer& buffer) {
 }
 
 void
-pipeline()
+pipeline(VideoSource& source, const std::atomic_bool& stop)
 {
-    // Device 输出图像到 raw_frame_queue 中
+    // 预处理器
+    PreProcessor pre_processor;
+    // 检测器
+    Detector detector;
+    // 跟踪器
+    Tracker tracker;
+    // 分类器
+    Classifier classifier;
+    // 渲染器
+    PostProcessor renderer;
+    // 编码器
+    Encoder encoder;
 
-    // Pre-Processor 从 raw_frame_queue 中取出 raw_frame
-    // 将 raw_frame 加工为适合模型输入的尺寸，放入 prepared_frame_queue
+    // 原始帧缓存队列
+    vvision::BdQueue<RawFrame> queue_rf{30};
 
-    // Car_Detector/Car_classifier/... 从 prepared_frame_queue 取出对象
-    // 算法经过运算后，将对应的结果放入 res_frame_queue 中
+    // 预处理帧缓存队列
+    vvision::BdQueue<FramePackt<cv::Mat>> queue_pr{30};
 
-    // Render 从 res_frame_queue 中取出需要可视化的对象
-    // 将其可视化后进行推流
+    // 渲染帧缓存队列
+
+
+
 };
 
 int main(int argc, char** argv) {
@@ -110,3 +130,4 @@ int main(int argc, char** argv) {
     }
     return failed ? 1 : 0;
 }
+};

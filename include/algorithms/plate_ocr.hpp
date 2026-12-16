@@ -1,0 +1,26 @@
+#pragma once
+
+#include "algorithm.hpp"
+#include "../backend/iinference_backend.hpp"
+
+namespace vvision {
+
+class PlateOCR final : public IAlgorithm {
+public:
+
+    explicit PlateOCR(BackendPtr backend);
+
+    bool initialize() override;
+
+    AlgorithmResult execute(const Task&, FrameContext&) override;
+
+    TaskType taskType() const override { return TaskType::PlateOCR; }
+
+    void shutdown() override;
+
+private:
+
+    BackendPtr backend_;
+};
+
+} // namespace hailo_edge_ai::vision_v2
