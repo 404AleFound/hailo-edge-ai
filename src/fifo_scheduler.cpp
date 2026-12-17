@@ -11,7 +11,8 @@ FIFOScheduler::FIFOScheduler()
         ready_queues_.try_emplace(d);
 }
 
-void FIFOScheduler::submit(WorkItem item)
+void 
+FIFOScheduler::submit(WorkItem item)
 {
     if (!item.context) throw std::invalid_argument("Missing frame context");
     const auto task = item.context->task_graph.getTask(item.task_id);
@@ -31,7 +32,8 @@ void FIFOScheduler::submit(WorkItem item)
     q.not_empty.notify_one();
 }
 
-std::optional<WorkItem> FIFOScheduler::take(DeviceType device, bool wait)
+std::optional<WorkItem> 
+FIFOScheduler::take(DeviceType device, bool wait)
 {
     auto& q = ready_queues_.at(device);
     std::unique_lock<std::mutex> lock(q.mutex);
@@ -54,7 +56,8 @@ std::optional<WorkItem> FIFOScheduler::take(DeviceType device, bool wait)
 std::optional<WorkItem> FIFOScheduler::tryNext(DeviceType d) { return take(d, false); }
 std::optional<WorkItem> FIFOScheduler::waitNext(DeviceType d) { return take(d, true); }
 
-void FIFOScheduler::workerDone(DeviceType d)
+void
+FIFOScheduler::workerDone(DeviceType d)
 {
     auto& q = ready_queues_.at(d);
     std::lock_guard<std::mutex> lock(q.mutex);
@@ -62,7 +65,8 @@ void FIFOScheduler::workerDone(DeviceType d)
     if (--q.active == 0 && q.items.empty()) q.idle.notify_all();
 }
 
-void FIFOScheduler::waitIdle(DeviceType d)
+void
+FIFOScheduler::waitIdle(DeviceType d)
 {
     auto& q = ready_queues_.at(d);
     std::unique_lock<std::mutex> lock(q.mutex);
