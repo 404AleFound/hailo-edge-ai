@@ -1,47 +1,37 @@
 cmake_minimum_required(VERSION 3.16)
-project(pi_stream LANGUAGES CXX)
+project(hailo_edge_ai LANGUAGES CXX)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-option(HTTP_ONLY "Build preview and tests without FFmpeg" OFF)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+include(CTest)
+
 find_package(Threads REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS core)
 
-add_library(logging src/logging.cpp)
-target_include_directories(logging PUBLIC include)
-target_link_libraries(logging PUBLIC Threads::Threads)
+add_library(vvision_core
+    src/core/context.cpp
+    src/core/isource.cpp
+    src/core/isink.cpp
+    src/core/ischeduler.cpp
+    src/core/iexecutor.cpp
+    src/vision/fifo_scheduler.cpp
+    src/vision/pipeline.cpp
+)
+target_include_directories(vvision_core PUBLIC include ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(vvision_core PUBLIC Threads::Threads ${OpenCV_LIBS})
 
-add_library(preview src/frame.cpp src/jpeg.cpp src/http.cpp)
-target_include_directories(preview PUBLIC include)
-target_link_libraries(preview PUBLIC logging)
-
-if(HTTP_ONLY)
-    target_compile_definitions(preview PRIVATE HTTP_ONLY)
-else()
-    find_package(PkgConfig REQUIRED)
-    pkg_check_modules(AV REQUIRED IMPORTED_TARGET
-        libavdevice libavformat libavcodec libavutil libswscale)
-    target_sources(preview PRIVATE src/video.cpp)
-    target_link_libraries(preview PRIVATE PkgConfig::AV)
-    add_executable(pi_stream src/main.cpp)
-    target_link_libraries(pi_stream PRIVATE preview)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/profiler.cpp")
+    add_library(vvision_profiler
+        src/profiler.cpp
+        src/system_monitor.cpp
+        src/linux_sampler.cpp
+    )
+    target_include_directories(vvision_profiler PUBLIC include)
+    target_link_libraries(vvision_profiler PUBLIC Threads::Threads)
 endif()
 
-enable_testing()
-add_executable(test_logging tests/logging.cpp)
-target_link_libraries(test_logging PRIVATE logging)
-add_test(NAME logging COMMAND test_logging)
-
-add_executable(test_queue tests/queue.cpp)
-target_include_directories(test_queue PRIVATE include)
-target_link_libraries(test_queue PRIVATE Threads::Threads)
-add_test(NAME queue COMMAND test_queue)
-set_tests_properties(queue PROPERTIES TIMEOUT 15)
-
-set(preview_tests frame jpeg http)
-if(NOT HTTP_ONLY)
-    list(APPEND preview_tests video)
+if(BUILD_TESTING AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
+    add_subdirectory(tests)
 endif()
-foreach(module IN LISTS preview_tests)
-    add_executable(test_${module} tests/${module}.cpp)
-    target_link_libraries(test_${module} PRIVATE preview)
-    add_test(NAME ${module} COMMAND test_${module})
-endforeach()
