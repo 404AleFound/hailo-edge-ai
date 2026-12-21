@@ -28,6 +28,7 @@ public:
         std::function<std::unique_ptr<ISource>(BQueue<Frame>&)> source;
         std::function<std::unique_ptr<ISink>(ISink::ContextQueue&)> sink;
         ExecutorFactory cpu, npu, gpu;
+        IScheduler::GraphFactory graph_factory;                // 每帧创建一个任务图，默认为车辆识别图
     };
 
     explicit Pipeline(const Config& config);

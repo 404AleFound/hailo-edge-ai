@@ -1,29 +1,29 @@
 #include "core/ischeduler.hpp"
 
 #include <iostream>
+#include <stdexcept>
 #include <utility>
-#include <exception>
 
 namespace vvision {
 
 IScheduler::IScheduler(
     BQueue<Frame>& data_queue,
     BQueue<std::shared_ptr<Context>>& context_queue,
-    BQueue<WorkItem>& cpu_queue,
-    BQueue<WorkItem>& npu_queue,
-    BQueue<WorkItem>& gpu_queue)
+    GraphFactory graph_factory)
     : data_queue_(data_queue),
       context_queue_(context_queue),
-      cpu_queue_(cpu_queue),
-      npu_queue_(npu_queue),
-      gpu_queue_(gpu_queue) {}
+      graph_factory_(std::move(graph_factory))
+{
+    if (!graph_factory_)
+        throw std::invalid_argument("Scheduler requires a graph factory");
+}
 
 void IScheduler::run()
 {
     while (auto data = data_queue_.waitPop()) {
         std::shared_ptr<Context> ctx;
         try {
-            ctx = std::make_shared<Context>(std::move(*data));
+            ctx = std::make_shared<Context>(std::move(*data), graph_factory_());
         } catch (...) {
             std::clog << "[Scheduler] Context setup failed; dropping input\n";
             continue;
@@ -39,79 +39,45 @@ void IScheduler::run()
 bool
 IScheduler::onTaskAccepted(const WorkItem& item)
 {
-    return updateTaskState(item, TaskState::Accepted);
+    return item.ctx && item.ctx->acceptTask(item.taskid);
 }
 
 bool
 IScheduler::onTaskRunning(const WorkItem& item)
 {
-    return updateTaskState(item, TaskState::Running);
+    return item.ctx && item.ctx->startTask(item.taskid);
 }
 
 void
 IScheduler::onTaskFinished(const WorkItem& item, Result result)
 {
-    if (result.success())
-        onTaskCompleted(item, std::move(result));
-    else
-        onTaskFailed(item, std::move(result));
+    if (!item.ctx)
+        return;
+
+    // 成功和失败均由任务图结算，只派发本次登记的后继任务
+    auto ids = item.ctx->finishTask(item.taskid, std::move(result));
+    dispatchTasks(item.ctx, std::move(ids));
 }
 
-bool
-IScheduler::onTaskCompleted(const WorkItem& item, Result result)
-{
-    if (!item.ctx || item.taskid >= item.ctx->amount())
-        return false;
-
-    auto& ctx = *item.ctx;
-    std::vector<Task> successors;
-    TaskId first;
-    try {
-        successors = transition(ctx.data(), ctx.getTask(item.taskid), result);
-        if (!ctx.finishTask(item.taskid, std::move(result), successors, &first))
-            return false;
-    } catch (...) {
-        return onTaskFailed(item, Result{EpOutput{}, std::current_exception()});
-    }
-
-    // 其他计算线程也可能追加任务，只派发本次登记的后继
-    for (TaskId id = first; id < first + successors.size(); ++id)
-        dispatchTask(WorkItem{id, item.ctx});
-
-    return true;
-}
-
-bool
-IScheduler::onTaskFailed(const WorkItem& item, Result result)
-{
-    return item.ctx && item.ctx->finishTask(item.taskid, std::move(result));
-}
-
-bool
+TaskIds
 IScheduler::onTaskCancelled(const WorkItem& item)
 {
-    return updateTaskState(item, TaskState::Cancelled);
+    return item.ctx ? item.ctx->cancelTask(item.taskid) : TaskIds{};
 }
 
 bool
 IScheduler::onContextAccepted(const std::shared_ptr<Context>& ctx)
 {
+    TaskIds ids;
     try {
-        initialize(*ctx);
+        ids = ctx->initialize();
     } catch (...) {
-        // 初始化失败时还没有任务入队，取消已登记的任务并唤醒输出线程
-        const auto count = ctx->finishInitialization();
-        for (TaskId id = 0; id < count; ++id)
-            onTaskCancelled(WorkItem{id, ctx});
-
+        // 初始任务已由任务图回退，Context 负责唤醒输出线程
         std::clog << "[Scheduler] Context initialization failed: " << ctx->data().id << '\n';
         return false;
     }
 
-    const auto count = ctx->finishInitialization();
-    for (TaskId id = 0; id < count; ++id)
-        dispatchTask(WorkItem{id, ctx});
-
+    dispatchTasks(ctx, std::move(ids));
     return true;
 }
 
@@ -139,45 +105,27 @@ IScheduler::dispatchContext(const std::shared_ptr<Context>& ctx)
     return onContextAccepted(ctx);
 }
 
-bool
-IScheduler::dispatchTask(WorkItem&& item)
+void
+IScheduler::dispatchTasks(const std::shared_ptr<Context>& ctx, TaskIds ids)
 {
-    // 入队后任务可能立即被取走，先更新状态，提交失败时再取消
-    if (!onTaskAccepted(item))
-        return false;
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+        const WorkItem item{ids[i], ctx};
 
-    try {
-        const auto& task = item.ctx->getTask(item.taskid);
-        switch (task.device) {
-        case TaskDevice::CPU:
-            if (cpu_queue_.tryPush(std::move(item)))
-                return true;
-            break;
-        case TaskDevice::NPU:
-            if (npu_queue_.tryPush(std::move(item)))
-                return true;
-            break;
-        case TaskDevice::GPU:
-            if (gpu_queue_.tryPush(std::move(item)))
-                return true;
-            break;
+        // 入队后任务可能立即被取走，先更新状态，提交失败时再取消
+        if (!onTaskAccepted(item))
+            continue;
+
+        try {
+            if (dispatchTask(item))
+                continue;
+        } catch (...) {
+            std::clog << "[Scheduler] Task submission failed\n";
         }
-    } catch (...) {
-        std::clog << "[Scheduler] Task submission failed\n";
+
+        // 取消也可能产生后继任务，追加到本批末尾，避免递归派发
+        const auto next = onTaskCancelled(item);
+        ids.insert(ids.end(), next.begin(), next.end());
     }
-
-    onTaskCancelled(item);
-    return false;
-}
-
-// =============================================================================================
-// 更新任务状态函数
-// =============================================================================================
-
-bool
-IScheduler::updateTaskState(const WorkItem& item, TaskState state)
-{
-    return item.ctx && item.ctx->updateState(item.taskid, state);
 }
 
 } // namespace vvision

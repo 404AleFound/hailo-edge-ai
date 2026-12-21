@@ -11,11 +11,13 @@ find_package(Threads REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core)
 
 add_library(vvision_core
+    src/core/graph.cpp
     src/core/context.cpp
     src/core/isource.cpp
     src/core/isink.cpp
     src/core/ischeduler.cpp
     src/core/iexecutor.cpp
+    src/vision/graph_vehicle.cpp
     src/vision/fifo_scheduler.cpp
     src/vision/pipeline.cpp
 )

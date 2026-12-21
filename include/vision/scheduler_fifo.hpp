@@ -6,11 +6,20 @@ namespace vvision {
 
 class FIFOScheduler final : public IScheduler {
 public:
-    using IScheduler::IScheduler;
+    // 队列由 Pipeline 持有；没有对应 Executor 的设备队列须在启动前关闭。
+    FIFOScheduler(BQueue<Frame>& data_queue,
+                  BQueue<std::shared_ptr<Context>>& context_queue,
+                  BQueue<WorkItem>& cpu_queue,
+                  BQueue<WorkItem>& npu_queue,
+                  BQueue<WorkItem>& gpu_queue,
+                  GraphFactory graph_factory = {});
 
 private:
-    void initialize(Context& ctx) override;
-    std::vector<Task> transition(const Frame& frame, const Task& task, const Result& result) override;
+    bool dispatchTask(WorkItem item) override;
+
+    BQueue<WorkItem>& cpu_queue_;
+    BQueue<WorkItem>& npu_queue_;
+    BQueue<WorkItem>& gpu_queue_;
 };
 
 } // namespace vvision

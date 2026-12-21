@@ -10,6 +10,7 @@
 namespace vvision {
 
 using TaskId = std::size_t;
+using TaskIds = std::vector<TaskId>;
 
 enum class TaskDevice { 
     CPU,                                            // cpu 设备

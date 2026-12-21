@@ -9,7 +9,8 @@ namespace vvision {
 Pipeline::Pipeline(const Config& config)
     : frames_(config.input_capacity), contexts_(config.context_capacity),
       cpu_(config.device_capacity), npu_(config.device_capacity), gpu_(config.device_capacity),
-      scheduler_(std::make_unique<FIFOScheduler>(frames_, contexts_, cpu_.queue, npu_.queue, gpu_.queue))
+      scheduler_(std::make_unique<FIFOScheduler>(frames_, contexts_, cpu_.queue, npu_.queue,
+                                                gpu_.queue, config.graph_factory))
 {
     if (!config.sink || !(sink_ = config.sink(contexts_)))
         throw std::invalid_argument("Pipeline requires a sink");
