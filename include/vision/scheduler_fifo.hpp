@@ -15,6 +15,7 @@ public:
                   GraphFactory graph_factory = {});
 
 private:
+    WorkItem selectTask(const ActiveContexts& contexts, TaskDevice device) const override;
     bool dispatchTask(WorkItem item) override;
 
     BQueue<WorkItem>& cpu_queue_;

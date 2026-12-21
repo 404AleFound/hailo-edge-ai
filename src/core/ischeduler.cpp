@@ -54,9 +54,20 @@ IScheduler::onTaskFinished(const WorkItem& item, Result result)
     if (!item.ctx)
         return;
 
-    // 成功和失败均由任务图结算，只派发本次登记的后继任务
-    auto ids = item.ctx->finishTask(item.taskid, std::move(result));
-    dispatchTasks(item.ctx, std::move(ids));
+    std::unique_lock lock(mutex_);
+    for (auto& device : devices_) {
+        if (device.settling || device.item.ctx != item.ctx || device.item.taskid != item.taskid)
+            continue;
+
+        // 成功和失败均由任务图结算。业务钩子不持调度锁，登记后继前仍占用设备。
+        device.settling = true;
+        lock.unlock();
+        item.ctx->finishTask(item.taskid, std::move(result));
+        lock.lock();
+        releaseDevice(device);
+        dispatchTasks(lock);
+        return;
+    }
 }
 
 TaskIds
@@ -68,16 +79,18 @@ IScheduler::onTaskCancelled(const WorkItem& item)
 bool
 IScheduler::onContextAccepted(const std::shared_ptr<Context>& ctx)
 {
-    TaskIds ids;
     try {
-        ids = ctx->initialize();
+        if (ctx->initialize().empty())
+            return true;
     } catch (...) {
         // 初始任务已由任务图回退，Context 负责唤醒输出线程
         std::clog << "[Scheduler] Context initialization failed: " << ctx->data().id << '\n';
         return false;
     }
 
-    dispatchTasks(ctx, std::move(ids));
+    std::unique_lock lock(mutex_);
+    active_contexts_.push_back(ctx);
+    dispatchTasks(lock);
     return true;
 }
 
@@ -106,26 +119,52 @@ IScheduler::dispatchContext(const std::shared_ptr<Context>& ctx)
 }
 
 void
-IScheduler::dispatchTasks(const std::shared_ptr<Context>& ctx, TaskIds ids)
+IScheduler::dispatchTasks(std::unique_lock<std::mutex>& lock)
 {
-    for (std::size_t i = 0; i < ids.size(); ++i) {
-        const WorkItem item{ids[i], ctx};
-
-        // 入队后任务可能立即被取走，先更新状态，提交失败时再取消
-        if (!onTaskAccepted(item))
-            continue;
-
-        try {
-            if (dispatchTask(item))
+    // 登记、释放名额和选取 Pending 任务共用一把锁，不依赖设备队列是否为空。
+    for (;;) {
+        Device* rejected[3];
+        std::size_t count = 0;
+        for (auto& device : devices_) {
+            if (device.item.ctx)
                 continue;
-        } catch (...) {
-            std::clog << "[Scheduler] Task submission failed\n";
-        }
 
-        // 取消也可能产生后继任务，追加到本批末尾，避免递归派发
-        const auto next = onTaskCancelled(item);
-        ids.insert(ids.end(), next.begin(), next.end());
+            auto item = selectTask(active_contexts_, device.type);
+            // 入队后任务可能立即被取走，先更新状态，提交失败时再取消
+            if (!item.ctx || !onTaskAccepted(item))
+                continue;
+            device.item = item;
+            try {
+                if (dispatchTask(item))
+                    continue;
+            } catch (...) {
+                std::clog << "[Scheduler] Task submission failed\n";
+            }
+
+            device.settling = true;
+            rejected[count++] = &device;
+        }
+        if (count == 0)
+            return;
+
+        // 先提交其他空闲设备，再在锁外取消。补偿任务由下一轮选取，避免递归派发。
+        for (std::size_t i = 0; i < count; ++i) {
+            auto& device = *rejected[i];
+            lock.unlock();
+            onTaskCancelled(device.item);
+            lock.lock();
+            releaseDevice(device);
+        }
     }
+}
+
+void
+IScheduler::releaseDevice(Device& device)
+{
+    if (device.item.ctx->finished())
+        active_contexts_.remove(device.item.ctx);
+    device.item = {};
+    device.settling = false;
 }
 
 } // namespace vvision

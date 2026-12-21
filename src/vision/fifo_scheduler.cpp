@@ -22,6 +22,20 @@ FIFOScheduler::FIFOScheduler(
 // 事件分发函数
 // =============================================================================================
 
+WorkItem
+FIFOScheduler::selectTask(const ActiveContexts& contexts, TaskDevice device) const
+{
+    // 先按帧登记顺序，再按图内任务编号选择；本帧没有匹配的就绪任务才跨帧。
+    for (const auto& ctx : contexts) {
+        const auto count = ctx->amount();
+        for (TaskId id = 0; id < count; ++id) {
+            if (ctx->getState(id) == TaskState::Pending && ctx->getTask(id).device == device)
+                return {id, ctx};
+        }
+    }
+    return {};
+}
+
 bool
 FIFOScheduler::dispatchTask(WorkItem item)
 {
