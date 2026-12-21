@@ -25,7 +25,7 @@ public:
     const Result& getResult(TaskId id) const;
 
     // 图负责登记与结算，返回本次新增的待派发任务编号。
-    TaskIds initialize();
+    TaskIds initTask();
     bool acceptTask(TaskId id);
     bool startTask(TaskId id);
     TaskIds finishTask(TaskId id, Result result);

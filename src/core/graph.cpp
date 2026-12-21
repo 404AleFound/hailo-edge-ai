@@ -5,7 +5,7 @@
 
 namespace vvision {
 
-TaskIds TaskGraph::initialize(const Frame& frame)
+TaskIds TaskGraph::initTask(const Frame& frame)
 {
     std::unique_lock lock(mutex_);
     if (phase_ != Phase::New)

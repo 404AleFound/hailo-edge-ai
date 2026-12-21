@@ -20,7 +20,7 @@ public:
     virtual ~TaskGraph() = default;
 
     // 只返回本次新增的任务编号。重复或非法事件不再触发业务钩子。
-    TaskIds initialize(const Frame& frame);
+    TaskIds initTask(const Frame& frame);
     bool acceptTask(TaskId id);
     bool startTask(TaskId id);
     TaskIds finishTask(TaskId id, Result result, const Frame& frame);

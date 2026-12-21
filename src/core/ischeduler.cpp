@@ -80,7 +80,7 @@ bool
 IScheduler::onContextAccepted(const std::shared_ptr<Context>& ctx)
 {
     try {
-        if (ctx->initialize().empty())
+        if (ctx->initTask().empty())
             return true;
     } catch (...) {
         // 初始任务已由任务图回退，Context 负责唤醒输出线程

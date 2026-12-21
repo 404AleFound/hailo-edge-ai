@@ -38,9 +38,9 @@ void
 testEmpty()
 {
     Context ctx(Frame{}, std::make_unique<TestGraph>(0));
-    check(ctx.initialize().empty());
+    check(ctx.initTask().empty());
     ctx.waitFinished();
-    check(ctx.finished() && ctx.initialize().empty());
+    check(ctx.finished() && ctx.initTask().empty());
 }
 
 void
@@ -49,7 +49,7 @@ testState()
     Context ctx(Frame{}, std::make_unique<TestGraph>(3));
     using S = TaskState;
 
-    check(ctx.initialize() == TaskIds{0, 1, 2});
+    check(ctx.initTask() == TaskIds{0, 1, 2});
     check(!ctx.acceptTask(3));
     check(ctx.finishTask(0, Result{}).empty() && ctx.getState(0) == S::Pending);
     check(ctx.acceptTask(0));
@@ -76,7 +76,7 @@ void
 testConcurrentFinish()
 {
     Context ctx(Frame{}, std::make_unique<TestGraph>(2));
-    check(ctx.initialize() == TaskIds{0, 1});
+    check(ctx.initTask() == TaskIds{0, 1});
     check(ctx.acceptTask(0));
     check(ctx.acceptTask(1));
 

@@ -37,11 +37,11 @@ const Result& Context::getResult(TaskId id) const
     return graph_->getResult(id);
 }
 
-TaskIds Context::initialize()
+TaskIds Context::initTask()
 {
     TaskIds ids;
     try {
-        ids = graph_->initialize(data_);
+        ids = graph_->initTask(data_);
     } catch (...) {
         // 图已回滚初始任务，已登记的 Sink 不能一直等待。
         notifyIfFinished();
