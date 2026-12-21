@@ -17,6 +17,10 @@ add_library(vvision_core
     src/core/isink.cpp
     src/core/ischeduler.cpp
     src/core/iexecutor.cpp
+    src/algorithm/mock.cpp
+    src/vision/executor_cpu.cpp
+    src/vision/executor_npu.cpp
+    src/vision/executor_gpu.cpp
     src/vision/graph_vehicle.cpp
     src/vision/fifo_scheduler.cpp
     src/vision/pipeline.cpp
