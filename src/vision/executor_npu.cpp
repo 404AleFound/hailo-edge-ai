@@ -1,18 +1,17 @@
 #include "vision/executor_npu.hpp"
 #include "algorithm/mock.hpp"
 
-#include <stdexcept>
-#include <variant>
+#include <utility>
 
 namespace vvision {
 
+NPUExecutor::NPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish)
+    : IExecutor(TaskDevice::NPU, queue, std::move(on_finish)) {}
+
 Result
-NPUExecutor::executeTask(const WorkItem& item)
+NPUExecutor::executeTask(const Frame&, const Task& task)
 {
-    const auto& task = item.ctx->getTask(item.taskid);
-    if (task.device != TaskDevice::NPU || task.type != TaskType::Mock)
-        throw std::invalid_argument("Unsupported NPU task");
-    return mock(std::get<MkParams>(task.params));
+    return executeMockTask(task);
 }
 
 } // namespace vvision

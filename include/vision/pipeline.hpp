@@ -58,16 +58,24 @@ private:
     std::thread launch(std::function<void()> run);
     void drain();
 
-    BQueue<Frame> frames_;
-    ISink::ContextQueue contexts_;
-    Device cpu_, npu_, gpu_;
-    std::unique_ptr<IScheduler> scheduler_;
-    std::unique_ptr<ISource> source_;
-    std::unique_ptr<ISink> sink_;
-    std::thread source_thread_, scheduler_thread_, sink_thread_;
-    std::atomic<bool> accepting_{false};
     bool started_{false};
+
+    BQueue<Frame> frames_;                          // 接受原始图像帧                            
+    ISink::ContextQueue contexts_;                  // 取出计算完成的上下文，并输出
+    Device cpu_;                                    // cpu 任务执行器
+    Device npu_;                                    // npu 任务执行器
+    Device gpu_;                                    // gpu 任务执行器
+    std::unique_ptr<IScheduler> scheduler_;         // 任务调度器
+    std::unique_ptr<ISource> source_;               // 原始图像源
+    std::unique_ptr<ISink> sink_;                   // 结算帧输出
+    // 运行线程
+    std::thread source_thread_;
+    std::thread scheduler_thread_;
+    std::thread sink_thread_;
+    // 并发保护
+    std::atomic<bool> accepting_{false};
     std::mutex error_mutex_;
+    // 差错控制
     std::exception_ptr error_;
 };
 

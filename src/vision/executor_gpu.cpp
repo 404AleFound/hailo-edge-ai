@@ -1,18 +1,17 @@
 #include "vision/executor_gpu.hpp"
 #include "algorithm/mock.hpp"
 
-#include <stdexcept>
-#include <variant>
+#include <utility>
 
 namespace vvision {
 
+GPUExecutor::GPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish)
+    : IExecutor(TaskDevice::GPU, queue, std::move(on_finish)) {}
+
 Result
-GPUExecutor::executeTask(const WorkItem& item)
+GPUExecutor::executeTask(const Frame&, const Task& task)
 {
-    const auto& task = item.ctx->getTask(item.taskid);
-    if (task.device != TaskDevice::GPU || task.type != TaskType::Mock)
-        throw std::invalid_argument("Unsupported GPU task");
-    return mock(std::get<MkParams>(task.params));
+    return executeMockTask(task);
 }
 
 } // namespace vvision

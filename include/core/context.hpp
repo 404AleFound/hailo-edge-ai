@@ -17,30 +17,28 @@ public:
     Context(Frame input, std::unique_ptr<TaskGraph> graph);
 
     // 数据访问
-    const Frame& data() const noexcept;
-    std::size_t amount() const;
-
-    const Task& getTask(TaskId id) const;
-    TaskState getState(TaskId id) const;
-    const Result& getResult(TaskId id) const;
+    const Frame&    data() const noexcept;
+    std::size_t     amount() const;
+    const Task&     getTask(TaskId) const;
+    TaskState       getState(TaskId) const;
+    const Result&   getResult(TaskId) const;
 
     // 图负责登记与结算，返回本次新增的待派发任务编号。
-    TaskIds initTask();
-    bool acceptTask(TaskId id);
-    bool startTask(TaskId id);
-    TaskIds finishTask(TaskId id, Result result);
-    TaskIds cancelTask(TaskId id);
+    TaskIds         initTask();
+    bool            acceptTask(TaskId);
+    bool            startTask(TaskId);
+    TaskIds         finishTask(TaskId, Result);
+    TaskIds         cancelTask(TaskId);
 
     // 生命周期管理，并发安全
-    bool finished() const;
-    void waitFinished() const;
+    bool            finished() const;
+    void            waitFinished() const;
 
 private:
-    void notifyIfFinished();
+    void            notifyIfFinished();
 
     const Frame data_;
     std::unique_ptr<TaskGraph> graph_;
-
     // 仅协调等待与通知，任务状态由 TaskGraph 自行加锁。
     mutable std::mutex mutex_;
     mutable std::condition_variable cv_;

@@ -6,10 +6,10 @@ namespace vvision {
 
 class NPUExecutor final : public IExecutor {
 public:
-    using IExecutor::IExecutor;
+    NPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish);
 
 private:
-    Result executeTask(const WorkItem& item) override;
+    Result executeTask(const Frame& frame, const Task& task) override;
 };
 
 } // namespace vvision

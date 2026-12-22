@@ -23,10 +23,18 @@ add_library(vvision_core
     src/vision/executor_gpu.cpp
     src/vision/graph_vehicle.cpp
     src/vision/fifo_scheduler.cpp
+    src/vision/sink_console.cpp
     src/vision/pipeline.cpp
 )
 target_include_directories(vvision_core PUBLIC include ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(vvision_core PUBLIC Threads::Threads ${OpenCV_LIBS})
+
+find_package(yaml-cpp CONFIG REQUIRED)
+add_executable(pipeline_demo
+    src/main.cpp
+    src/demo_config.cpp
+)
+target_link_libraries(pipeline_demo PRIVATE vvision_core yaml-cpp::yaml-cpp)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src/profiler.cpp")
     add_library(vvision_profiler

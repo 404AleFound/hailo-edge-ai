@@ -8,10 +8,10 @@ namespace vvision {
 class CPUExecutor final : public IExecutor {
 public:
     // 生命周期由 Pipeline 管理，不同设备的算法和回调可能被并发调用。
-    using IExecutor::IExecutor;
+    CPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish);
 
 private:
-    Result executeTask(const WorkItem& item) override;
+    Result executeTask(const Frame& frame, const Task& task) override;
 };
 
 } // namespace vvision

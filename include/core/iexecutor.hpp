@@ -11,7 +11,7 @@ class IExecutor {
 public:
     using FinishCallback = std::function<void(const WorkItem&, Result)>;
 
-    IExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish);
+    IExecutor(TaskDevice device, BQueue<WorkItem>& queue, FinishCallback on_finish);
     virtual ~IExecutor() = default;
     IExecutor(const IExecutor&) = delete;
     IExecutor& operator=(const IExecutor&) = delete;
@@ -21,9 +21,11 @@ public:
 
 private:
     Result execute(const WorkItem& item);
-    // 任务编号由 WorkItem 提供，任务状态由 Scheduler 更新。
-    virtual Result executeTask(const WorkItem& item) = 0;
 
+    // 设备校验通过后调用，派生类只读输入帧和任务描述。
+    virtual Result executeTask(const Frame& frame, const Task& task) = 0;
+
+    const TaskDevice device_;
     BQueue<WorkItem>& queue_;
     FinishCallback on_finish_;
 };

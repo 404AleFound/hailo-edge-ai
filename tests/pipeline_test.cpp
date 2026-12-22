@@ -1,6 +1,7 @@
 #include "vision/pipeline.hpp"
 
 #include <stdexcept>
+#include <utility>
 #include <vector>
 
 using namespace vvision;
@@ -38,9 +39,10 @@ struct BrokenSource final : ISource {
 
 struct Executor final : IExecutor {
     using IExecutor::IExecutor;
-    Result executeTask(const WorkItem& item) override
+    Result executeTask(const Frame& input, const Task& task) override
     {
-        switch (item.ctx->getTask(item.taskid).type) {
+        check(input.width() == 32 && input.height() == 32);
+        switch (task.type) {
         case TaskType::VehicleDetection:
             return {VdOutput{{1}, {{0, 0, 24, 24}}, {0.9f}}, nullptr};
         case TaskType::PlateDetection:
@@ -96,8 +98,11 @@ int main()
     }
     seen.clear();
     config.sink = [&](auto& q) { return std::make_unique<Sink>(q, seen, false); };
-    config.cpu = config.npu = [](auto& q, auto finish) {
-        return std::make_unique<Executor>(q, std::move(finish));
+    config.cpu = [](auto& q, auto finish) {
+        return std::make_unique<Executor>(TaskDevice::CPU, q, std::move(finish));
+    };
+    config.npu = [](auto& q, auto finish) {
+        return std::make_unique<Executor>(TaskDevice::NPU, q, std::move(finish));
     };
     {
         Pipeline p(config);

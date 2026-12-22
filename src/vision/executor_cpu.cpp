@@ -1,18 +1,17 @@
 #include "vision/executor_cpu.hpp"
 #include "algorithm/mock.hpp"
 
-#include <stdexcept>
-#include <variant>
+#include <utility>
 
 namespace vvision {
 
+CPUExecutor::CPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish)
+    : IExecutor(TaskDevice::CPU, queue, std::move(on_finish)) {}
+
 Result
-CPUExecutor::executeTask(const WorkItem& item)
+CPUExecutor::executeTask(const Frame&, const Task& task)
 {
-    const auto& task = item.ctx->getTask(item.taskid);
-    if (task.device != TaskDevice::CPU || task.type != TaskType::Mock)
-        throw std::invalid_argument("Unsupported CPU task");
-    return mock(std::get<MkParams>(task.params));
+    return executeMockTask(task);
 }
 
 } // namespace vvision

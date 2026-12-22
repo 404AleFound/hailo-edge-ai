@@ -9,3 +9,5 @@ hefs/
 *.log
 
 
+.venv/
+.camera-deps/

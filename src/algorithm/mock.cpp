@@ -6,6 +6,7 @@
 #include <random>
 #include <stdexcept>
 #include <thread>
+#include <variant>
 
 namespace vvision {
 
@@ -25,6 +26,15 @@ Result mock(const MkParams& params)
     if (std::bernoulli_distribution(params.f_rate)(random))
         return {EpOutput{}, nullptr};
     return {MkOutput{true}, nullptr};
+}
+
+Result
+executeMockTask(const Task& task)
+{
+    if (task.type != TaskType::Mock)
+        throw std::invalid_argument("Expected a Mock task");
+
+    return mock(std::get<MkParams>(task.params));
 }
 
 } // namespace vvision

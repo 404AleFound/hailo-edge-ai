@@ -220,8 +220,42 @@ void simulate(Mode mode)
               << " mean_latency_ms=" << duration<double, std::milli>(total.latency).count() / count << '\n';
 }
 
+void testExecutorValidation()
+{
+    // 将异常输入与正常任务连续入队，检查每次取出都有对应的回调。
+    auto ctx = std::make_shared<Context>(Frame{}, std::make_unique<MockGraph>(Mode::Smoke));
+    ctx->initTask();
+    check(ctx->acceptTask(Root), "Missing mock root");
+    ctx->finishTask(Root, Result{MkOutput{true}, nullptr});
+
+    BQueue<WorkItem> queue(4);
+    check(queue.tryPush({Root, nullptr}), "Cannot enqueue missing context");
+    check(queue.tryPush({ctx->amount(), ctx}), "Cannot enqueue invalid task ID");
+    check(queue.tryPush({GpuBranch, ctx}), "Cannot enqueue mismatched device");
+    check(queue.tryPush({CpuBranch, ctx}), "Cannot enqueue valid task");
+    queue.close();
+
+    std::vector<Result> results;
+    CPUExecutor executor(queue, [&](const WorkItem&, Result result) {
+        results.push_back(std::move(result));
+    });
+    executor.run();
+
+    check(results.size() == 4 && results.back().success(), "Executor did not drain after an error");
+    for (std::size_t i = 0; i < 3; ++i)
+        check(!results[i].success() && results[i].error, "Invalid work item accepted");
+
+    // 即使携带有效的 MkParams，其他类型的任务也不能当作 Mock 执行。
+    try {
+        executeMockTask({TaskDevice::CPU, TaskType::PlateOcr, MkParams{0, 0, 0, 0}});
+        check(false, "Non-mock task accepted");
+    } catch (const std::invalid_argument&) {}
+}
+
 void testErrors()
 {
+    testExecutorValidation();
+
     // 两次调用只检查一次等待的下界，不限定唤醒时刻或随机分布的具体实现。
     const MkParams seeded{42, 2, 4, 0.5f};
     const auto start = Clock::now();

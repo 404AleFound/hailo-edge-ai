@@ -7,13 +7,17 @@
 namespace vvision {
 
 Pipeline::Pipeline(const Config& config)
-    : frames_(config.input_capacity), contexts_(config.context_capacity),
-      cpu_(config.device_capacity), npu_(config.device_capacity), gpu_(config.device_capacity),
+    : frames_(config.input_capacity), 
+      contexts_(config.context_capacity),
+      cpu_(config.device_capacity), 
+      npu_(config.device_capacity), 
+      gpu_(config.device_capacity),
       scheduler_(std::make_unique<FIFOScheduler>(frames_, contexts_, cpu_.queue, npu_.queue,
                                                 gpu_.queue, config.graph_factory))
 {
     if (!config.sink || !(sink_ = config.sink(contexts_)))
         throw std::invalid_argument("Pipeline requires a sink");
+
     if (config.source && !(source_ = config.source(frames_)))
         throw std::invalid_argument("Source factory returned null");
 
@@ -71,6 +75,7 @@ void Pipeline::start()
         }
         sink_thread_ = launch([this] { sink_->run(); });
         scheduler_thread_ = launch([this] { scheduler_->run(); });
+        // 如果未配置 Source，允许外部通过 submitFrame() 主动生成虚拟帧
         if (source_)
             source_thread_ = launch([this] { source_->run(); frames_.close(); });
         else

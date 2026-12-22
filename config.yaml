@@ -1,0 +1,55 @@
+# 在项目根目录运行 ./build/pipeline_demo config.yaml
+# 修改参数后重启程序即可。各项均为必填，未启用的设备可写 false。
+
+# =============================================================================================
+# 虚拟帧输入
+# =============================================================================================
+input:
+  mode: manual                 # main 手动调用 Pipeline::submitFrame()
+  source_id: 0
+  first_id: 1                  # 帧编号和序列号从此值开始
+  count: 30
+  fps: 30                      # 用于计算每帧的 pts_us
+  realtime: true               # true 按帧率送帧，false 连续送帧
+  width: 640
+  height: 480
+  bgr: [0, 0, 0]               # CV_8UC3 填充颜色
+
+# =============================================================================================
+# 调度与队列
+# =============================================================================================
+pipeline:
+  scheduler: fifo              # 按帧登记顺序选择就绪任务
+  input_capacity: 30           # 输入队列满时拒绝新帧
+  context_capacity: 30         # 输出队列满时调度器丢弃新帧
+  device_capacity: 1           # 每台设备独立的队列容量，每台设备最多一个在途任务
+
+executors:
+  cpu: true
+  npu: true
+  gpu: true
+
+# =============================================================================================
+# 每帧的模拟任务图，三个执行器均运行 Mock，不需要加载模型
+# =============================================================================================
+graph:
+  type: mock
+  seed: 1749
+  # after 为空表示初始任务，其他任务引用上方已定义的一个前置任务。
+  # 前置任务成功后才创建后继。耗时单位为毫秒，失败率范围为 0 到 1。
+  tasks:
+    - {name: detect,   after: null,   device: NPU, min_ms: 5, max_ms: 8, fail_rate: 0.0}
+    - {name: track,    after: detect, device: CPU, min_ms: 2, max_ms: 4, fail_rate: 0.0}
+    - {name: classify, after: detect, device: GPU, min_ms: 3, max_ms: 6, fail_rate: 0.0}
+    - {name: plate,    after: detect, device: NPU, min_ms: 4, max_ms: 6, fail_rate: 0.0}
+    - {name: ocr,      after: plate,  device: CPU, min_ms: 2, max_ms: 5, fail_rate: 0.0}
+
+# =============================================================================================
+# 结果输出
+# =============================================================================================
+output:
+  sink: console
+  show_config: true            # 启动时打印实际加载的配置
+  per_frame: true              # 输出每帧的统计和延迟
+  per_task: false              # 输出每个任务的名称、设备和终态
+  summary: true                # 排空后输出汇总
