@@ -1,7 +1,6 @@
 #pragma once
 
-#include "core/frame.hpp"
-#include "core/task.hpp"
+#include "core/types.hpp"
 
 namespace vvision {
 

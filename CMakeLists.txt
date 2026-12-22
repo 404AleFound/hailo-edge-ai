@@ -15,7 +15,7 @@ add_library(vvision_core
     src/core/context.cpp
     src/core/isource.cpp
     src/core/isink.cpp
-    src/core/ischeduler.cpp
+    src/core/scheduler.cpp
     src/core/iexecutor.cpp
     src/core/ialgorithm.cpp
     src/algorithm/mock.cpp

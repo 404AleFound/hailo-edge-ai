@@ -14,7 +14,7 @@ namespace vvision {
 // =============================================================================================
 
 struct TaskGraph::Impl {
-    explicit Impl(Callbacks callbacks) : callbacks_(std::move(callbacks))
+    explicit Impl(TaskCallbacks callbacks) : callbacks_(std::move(callbacks))
     {
         if (!callbacks_.onInitialized)
             throw std::invalid_argument("TaskGraph requires an initialization callback");
@@ -36,7 +36,7 @@ struct TaskGraph::Impl {
     bool                    transition(TaskId id, TaskState to, std::optional<Result> result = std::nullopt);
     TaskList                invokeCallback(TaskState to, const Task& task, const std::optional<Result>& result) const;
 
-    const Callbacks         callbacks_;
+    const TaskCallbacks     callbacks_;
     std::mutex              mutex_;
     std::deque<TaskRecord>  task_records_;
     std::size_t             unfinished_{0};
@@ -47,7 +47,7 @@ struct TaskGraph::Impl {
 // 构造系列函数，遵循五法则
 // =============================================================================================
 
-TaskGraph::TaskGraph(Callbacks callbacks)
+TaskGraph::TaskGraph(TaskCallbacks callbacks)
     : impl_(std::make_unique<Impl>(std::move(callbacks))) {}
 
 TaskGraph::~TaskGraph() = default;
@@ -191,7 +191,7 @@ TaskGraph::Impl::transition(TaskId id, TaskState to, std::optional<Result> resul
     return true;
 }
 
-TaskGraph::TaskList
+TaskList
 TaskGraph::Impl::invokeCallback(TaskState to, const Task& task, const std::optional<Result>& result) const
 {
     // 未配置回调时只转换任务状态，不派生后继。

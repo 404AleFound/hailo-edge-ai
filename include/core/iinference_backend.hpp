@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/iinference_model.hpp"
-#include "core/task.hpp"
+#include "core/types.hpp"
 
 #include <memory>
 #include <string>

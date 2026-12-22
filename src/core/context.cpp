@@ -1,16 +1,11 @@
 #include "core/context.hpp"
 
-#include <stdexcept>
 #include <utility>
 
 namespace vvision {
 
-Context::Context(Frame input, std::unique_ptr<TaskGraph> graph)
-    : data_(std::move(input)), graph_(std::move(graph))
-{
-    if (!graph_)
-        throw std::invalid_argument("Context requires a task graph");
-}
+Context::Context(Frame input, TaskCallbacks callbacks)
+    : data_(std::move(input)), graph_(std::move(callbacks)) {}
 
 // =============================================================================================
 // 任务生命周期管理
@@ -21,7 +16,7 @@ Context::initializeTask()
 {
     bool initialized;
     try {
-        initialized = graph_->initializeTask();
+        initialized = graph_.initializeTask();
     } catch (...) {
         // 图已回滚初始任务，已登记的 Sink 不能一直等待。
         notifyIfFinished();
@@ -37,7 +32,7 @@ bool
 Context::acceptTask(TaskId id)
 {
     // 接受或开始执行时，回调异常也可能使最后一个任务结算为 Failed。
-    const bool accepted = graph_->acceptTask(id);
+    const bool accepted = graph_.acceptTask(id);
     if (!accepted)
         notifyIfFinished();
     return accepted;
@@ -46,7 +41,7 @@ Context::acceptTask(TaskId id)
 bool
 Context::startTask(TaskId id)
 {
-    const bool started = graph_->startTask(id);
+    const bool started = graph_.startTask(id);
     if (!started)
         notifyIfFinished();
     return started;
@@ -55,7 +50,7 @@ Context::startTask(TaskId id)
 bool
 Context::completeTask(TaskId id, Result result)
 {
-    const bool completed = graph_->completeTask(id, std::move(result));
+    const bool completed = graph_.completeTask(id, std::move(result));
     notifyIfFinished();
     return completed;
 }
@@ -63,7 +58,7 @@ Context::completeTask(TaskId id, Result result)
 bool
 Context::failTask(TaskId id, Result result)
 {
-    const bool failed = graph_->failTask(id, std::move(result));
+    const bool failed = graph_.failTask(id, std::move(result));
     notifyIfFinished();
     return failed;
 }
@@ -71,7 +66,7 @@ Context::failTask(TaskId id, Result result)
 bool
 Context::cancelTask(TaskId id)
 {
-    const bool cancelled = graph_->cancelTask(id);
+    const bool cancelled = graph_.cancelTask(id);
     notifyIfFinished();
     return cancelled;
 }
@@ -89,25 +84,25 @@ Context::data() const noexcept
 std::size_t
 Context::amount() const
 {
-    return graph_->amount();
+    return graph_.amount();
 }
 
 const Task&
 Context::getTask(TaskId id) const
 {
-    return graph_->getTask(id);
+    return graph_.getTask(id);
 }
 
 TaskState
 Context::getState(TaskId id) const
 {
-    return graph_->getState(id);
+    return graph_.getState(id);
 }
 
 const Result&
 Context::getResult(TaskId id) const
 {
-    return graph_->getResult(id);
+    return graph_.getResult(id);
 }
 
 // =============================================================================================
@@ -117,7 +112,7 @@ Context::getResult(TaskId id) const
 bool
 Context::finished() const
 {
-    return graph_->finished();
+    return graph_.finished();
 }
 
 void

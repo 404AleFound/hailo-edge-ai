@@ -1,7 +1,7 @@
 #pragma once
 
 #include "core/bqueue.hpp"
-#include "core/frame.hpp"
+#include "core/types.hpp"
 
 #include <atomic>
 #include <optional>

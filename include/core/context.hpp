@@ -1,20 +1,18 @@
 #pragma once
 
-#include "core/task.hpp"
-#include "core/frame.hpp"
+#include "core/types.hpp"
 #include "core/graph.hpp"
 
 #include <condition_variable>
 #include <cstddef>
-#include <memory>
 #include <mutex>
 
 namespace vvision {
 
 class Context final {
 public:
-    // 构造系列函数，五原则，独占一帧和一份未初始化的任务图。
-    Context(Frame input, std::unique_ptr<TaskGraph> graph);
+    // 构造系列函数，五原则，独占一帧并根据回调构造任务图。
+    Context(Frame, TaskCallbacks);
     ~Context() = default;
     Context(const Context&) = delete;
     Context(Context&&) = delete;
@@ -44,15 +42,10 @@ private:
     void notifyIfFinished();
 
     const Frame                     data_;
-    std::unique_ptr<TaskGraph>      graph_;
+    TaskGraph                       graph_;
 
     mutable std::mutex              mutex_;
     mutable std::condition_variable cv_;
-};
-
-struct WorkItem {
-    TaskId taskid;
-    std::shared_ptr<Context> ctx;
 };
 
 } // namespace vvision
