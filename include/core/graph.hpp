@@ -1,64 +1,56 @@
 #pragma once
 
-#include "core/frame.hpp"
 #include "core/task.hpp"
 
 #include <cstddef>
-#include <deque>
-#include <mutex>
-#include <optional>
+#include <functional>
+#include <memory>
 #include <vector>
 
 namespace vvision {
 
-// 每帧一个图实例。图负责状态结算，派生类只描述算法关系，不直接入队。
-class TaskGraph {
+// 图负责状态结算，外部通过回调定义算法关系，不直接入队。
+class TaskGraph final {
 public:
-    using TaskIds = vvision::TaskIds;
     using TaskList = std::vector<Task>;
 
-    virtual ~TaskGraph() = default;
+    // 回调返回本次派生的任务，由图统一登记。
+    struct Callbacks {
+        std::function<TaskList()>                               onInitialized;
+        std::function<TaskList(const Task&)>                    onAccepted;
+        std::function<TaskList(const Task&)>                    onStarted;
+        std::function<TaskList(const Task&, const Result&)>     onCompleted;
+        std::function<TaskList(const Task&, const Result&)>     onFailed;
+        std::function<TaskList(const Task&)>                    onCancelled;
+    };
 
-    // 只返回本次新增的任务编号。重复或非法事件不再触发业务钩子。
-    TaskIds         initTask(const Frame& frame);                               // 由 Scheduler 调用
-    bool            acceptTask(TaskId id);                                         // 由 Scheduler 调用
-    bool            startTask(TaskId id);                                          // 由 Scheduler 调用
-    TaskIds         finishTask(TaskId id, Result result, const Frame& frame);   // 由 Executor 调用
-    TaskIds         cancelTask(TaskId id, const Frame& frame);                  // 由 Executor 调用
+    // 构造系列函数，遵循五法则
+    explicit TaskGraph(Callbacks callbacks);
+    ~TaskGraph();
+    TaskGraph(const TaskGraph&) = delete;
+    TaskGraph(TaskGraph&&) = delete;
+    TaskGraph& operator=(const TaskGraph&) = delete;
+    TaskGraph& operator=(TaskGraph&&) = delete;
 
-    // 任务和已保存的结果在图存活期间保持有效。无结果时 getResult 抛出 bad_optional_access。
-    std::size_t     amount() const;
-    const Task&     getTask(TaskId id) const;
-    TaskState       getState(TaskId id) const;
-    const Result&   getResult(TaskId id) const;
-    bool            finished() const;
+    // 任务生命周期管理，返回本次状态转换是否成功
+    bool            initializeTask();                           // 触发 onInitialized
+    bool            acceptTask(TaskId);                         // 触发 onAccepted
+    bool            startTask(TaskId);                          // 触发 onStarted
+    bool            completeTask(TaskId, Result);               // 触发 onCompleted
+    bool            failTask(TaskId, Result);                   // 触发 onFailed
+    bool            cancelTask(TaskId);                         // 触发 onCancelled
+
+    // 任务信息查询
+    std::size_t     amount() const;                             // 查询当前图中的任务数量
+    const Task&     getTask(TaskId id) const;                   // 查询指定 id 的任务
+    TaskState       getState(TaskId id) const;                  // 查询指定 id 的任务的状态
+    const Result&   getResult(TaskId id) const;                 // 查询指定 id 的任务的结果
+    bool            finished() const;                           // 查询当前任务图是否完成
 
 private:
-    // 回调在图锁外执行，不同任务的回调可能并发。失败和取消默认不派生后继。
-    virtual TaskList onInitialize(const Frame& frame) const = 0;
-    virtual TaskList onCompleted(const Frame& frame, const Task& task, const Result& result) const = 0;
-    virtual TaskList onFailed(const Frame&, const Task&, const Result&) const { return {}; }
-    virtual TaskList onCancelled(const Frame&, const Task&) const { return {}; }
-
-    struct TaskRecord {
-        explicit TaskRecord(const Task& input) : task(input) {}
-
-        Task task;
-        TaskState state{TaskState::Pending};
-        std::optional<Result> result;
-        bool settling{false};  // 已领取结算事件，后继登记完成前仍计入 unfinished_。
-    };
-    enum class Phase { New, Initializing, Initialized };
-
-    TaskIds addTasksLocked(const TaskList& tasks);
-    bool advanceTask(TaskId id, TaskState from, TaskState to);
-    TaskIds settleTask(TaskId id, std::optional<Result> result, const Frame& frame);
-
-    mutable std::mutex mutex_;
-    std::deque<TaskRecord> task_records_;
-    std::size_t unfinished_{0};
-    
-    Phase phase_{Phase::New};
+    // 具体的内部实现
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
 };
 
 } // namespace vvision
