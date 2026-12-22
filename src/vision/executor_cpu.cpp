@@ -6,12 +6,9 @@
 namespace vvision {
 
 CPUExecutor::CPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish)
-    : IExecutor(TaskDevice::CPU, queue, std::move(on_finish)) {}
+    : CPUExecutor(queue, std::move(on_finish), Config{std::make_unique<MockAlgorithm>()}) {}
 
-Result
-CPUExecutor::executeTask(const Frame&, const Task& task)
-{
-    return executeMockTask(task);
-}
+CPUExecutor::CPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish, Config config)
+    : IExecutor(TaskDevice::CPU, queue, std::move(on_finish), std::move(config)) {}
 
 } // namespace vvision

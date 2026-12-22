@@ -17,6 +17,7 @@ add_library(vvision_core
     src/core/isink.cpp
     src/core/ischeduler.cpp
     src/core/iexecutor.cpp
+    src/core/ialgorithm.cpp
     src/algorithm/mock.cpp
     src/vision/executor_cpu.cpp
     src/vision/executor_npu.cpp
@@ -28,6 +29,13 @@ add_library(vvision_core
 )
 target_include_directories(vvision_core PUBLIC include ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(vvision_core PUBLIC Threads::Threads ${OpenCV_LIBS})
+
+# HailoRT 可选。纯 Mock 流水线和核心库均不依赖 NPU 运行时。
+find_package(HailoRT CONFIG QUIET)
+if(TARGET HailoRT::libhailort)
+    add_library(vvision_hailo src/algorithm/hailo_infer.cpp)
+    target_link_libraries(vvision_hailo PUBLIC vvision_core PRIVATE HailoRT::libhailort)
+endif()
 
 find_package(yaml-cpp CONFIG REQUIRED)
 add_executable(pipeline_demo

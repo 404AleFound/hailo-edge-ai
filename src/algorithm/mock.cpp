@@ -10,7 +10,10 @@
 
 namespace vvision {
 
-Result mock(const MkParams& params)
+namespace {
+
+TaskOutput
+runMock(const MkParams& params)
 {
     using namespace std::chrono;
     // 先检查无符号上界，避免构造有符号时长或换算为纳秒时溢出。
@@ -24,17 +27,22 @@ Result mock(const MkParams& params)
     std::uniform_int_distribution<std::uint64_t> delay(params.min_delay_ms, params.max_delay_ms);
     std::this_thread::sleep_for(milliseconds(delay(random)));
     if (std::bernoulli_distribution(params.f_rate)(random))
-        return {EpOutput{}, nullptr};
-    return {MkOutput{true}, nullptr};
+        return EpOutput{};
+    return MkOutput{true};
 }
 
-Result
-executeMockTask(const Task& task)
-{
-    if (task.type != TaskType::Mock)
-        throw std::invalid_argument("Expected a Mock task");
+} // namespace
 
-    return mock(std::get<MkParams>(task.params));
+Result
+mock(const MkParams& params)
+{
+    return {runMock(params), nullptr};
+}
+
+TaskOutput
+MockAlgorithm::run(const Frame&, const TaskParams& params)
+{
+    return runMock(std::get<MkParams>(params));
 }
 
 } // namespace vvision

@@ -6,12 +6,9 @@
 namespace vvision {
 
 GPUExecutor::GPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish)
-    : IExecutor(TaskDevice::GPU, queue, std::move(on_finish)) {}
+    : GPUExecutor(queue, std::move(on_finish), Config{std::make_unique<MockAlgorithm>()}) {}
 
-Result
-GPUExecutor::executeTask(const Frame&, const Task& task)
-{
-    return executeMockTask(task);
-}
+GPUExecutor::GPUExecutor(BQueue<WorkItem>& queue, FinishCallback on_finish, Config config)
+    : IExecutor(TaskDevice::GPU, queue, std::move(on_finish), std::move(config)) {}
 
 } // namespace vvision

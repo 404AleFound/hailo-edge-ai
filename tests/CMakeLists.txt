@@ -13,6 +13,22 @@ target_link_libraries(scheduler_test PRIVATE vvision_core)
 add_test(NAME scheduler_dispatch COMMAND scheduler_test)
 set_tests_properties(scheduler_dispatch PROPERTIES TIMEOUT 10)
 
+add_executable(executor_test executor_test.cpp)
+target_link_libraries(executor_test PRIVATE vvision_core)
+add_test(NAME executor_dispatch COMMAND executor_test)
+set_tests_properties(executor_dispatch PROPERTIES TIMEOUT 10)
+
+# 显式给出单输入 RGB 模型的路径时才启用真机测试。
+if(TARGET vvision_hailo)
+    set(VVISION_TEST_HEF "" CACHE FILEPATH "RGB HEF for the Hailo hardware test")
+    if(VVISION_TEST_HEF)
+        add_executable(hailo_backend_test hailo_backend_test.cpp)
+        target_link_libraries(hailo_backend_test PRIVATE vvision_hailo)
+        add_test(NAME hailo_shared_backend COMMAND hailo_backend_test "${VVISION_TEST_HEF}")
+        set_tests_properties(hailo_shared_backend PROPERTIES TIMEOUT 45)
+    endif()
+endif()
+
 add_executable(mock_pipeline mock_pipeline.cpp)
 target_link_libraries(mock_pipeline PRIVATE vvision_core)
 add_test(NAME mock_pipeline_smoke COMMAND mock_pipeline --smoke)

@@ -1,26 +1,22 @@
 #pragma once
 
-#include "algorithm/ialgorithm.hpp"
-#include "algorithm/iinference_backend.hpp"
+#include "core/ialgorithm.hpp"
+#include "core/iinference_model.hpp"
+
+#include <memory>
 
 namespace vvision {
 
 class PlateOCR final : public IAlgorithm {
 public:
+    explicit PlateOCR(std::unique_ptr<IInferenceModel> model);
 
-    explicit PlateOCR(BackendPtr backend);
-
-    bool initialize() override;
-
-    AlgorithmResult execute(const Task&, Context&) override;
-
-    TaskType taskType() const override { return TaskType::PlateOCR; }
-
-    void shutdown() override;
+    TaskType taskType() const override { return TaskType::PlateOcr; }
 
 private:
+    TaskOutput run(const Frame& frame, const TaskParams& params) override;
 
-    BackendPtr backend_;
+    std::unique_ptr<IInferenceModel> model_;
 };
 
 } // namespace vvision

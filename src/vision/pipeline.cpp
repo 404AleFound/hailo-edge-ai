@@ -21,9 +21,9 @@ Pipeline::Pipeline(const Config& config)
     if (config.source && !(source_ = config.source(frames_)))
         throw std::invalid_argument("Source factory returned null");
 
-    bind(cpu_, config.cpu);
-    bind(npu_, config.npu);
-    bind(gpu_, config.gpu);
+    bind(cpu_, TaskDevice::CPU, config.cpu);
+    bind(npu_, TaskDevice::NPU, config.npu);
+    bind(gpu_, TaskDevice::GPU, config.gpu);
 }
 
 Pipeline::~Pipeline()
@@ -32,7 +32,7 @@ Pipeline::~Pipeline()
     drain();
 }
 
-void Pipeline::bind(Device& device, const ExecutorFactory& factory)
+void Pipeline::bind(Device& device, TaskDevice type, const ExecutorFactory& factory)
 {
     if (!factory) {
         // 未启用的设备立即拒收，交给 Scheduler 结算为 Cancelled。
@@ -44,6 +44,8 @@ void Pipeline::bind(Device& device, const ExecutorFactory& factory)
     });
     if (!device.executor)
         throw std::invalid_argument("Executor factory returned null");
+    if (device.executor->device() != type)
+        throw std::invalid_argument("Executor does not match device queue");
 }
 
 std::thread Pipeline::launch(std::function<void()> run)

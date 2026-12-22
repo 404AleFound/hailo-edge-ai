@@ -54,7 +54,7 @@ private:
         std::thread worker;
     };
 
-    void bind(Device& device, const ExecutorFactory& factory);
+    void bind(Device& device, TaskDevice type, const ExecutorFactory& factory);
     std::thread launch(std::function<void()> run);
     void drain();
 

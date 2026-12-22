@@ -247,7 +247,7 @@ void testExecutorValidation()
 
     // 即使携带有效的 MkParams，其他类型的任务也不能当作 Mock 执行。
     try {
-        executeMockTask({TaskDevice::CPU, TaskType::PlateOcr, MkParams{0, 0, 0, 0}});
+        MockAlgorithm{}.execute(Frame{}, {TaskDevice::CPU, TaskType::PlateOcr, MkParams{0, 0, 0, 0}});
         check(false, "Non-mock task accepted");
     } catch (const std::invalid_argument&) {}
 }

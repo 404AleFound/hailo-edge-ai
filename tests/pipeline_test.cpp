@@ -1,4 +1,6 @@
 #include "vision/pipeline.hpp"
+#include "vision/executor_cpu.hpp"
+#include "vision/executor_npu.hpp"
 
 #include <stdexcept>
 #include <utility>
@@ -37,26 +39,30 @@ struct BrokenSource final : ISource {
     std::optional<Frame> read() override { throw std::runtime_error("read"); }
 };
 
-struct Executor final : IExecutor {
-    using IExecutor::IExecutor;
-    Result executeTask(const Frame& input, const Task& task) override
+struct Algorithm final : IAlgorithm {
+    explicit Algorithm(TaskType type) : type_(type) {}
+    TaskType taskType() const override { return type_; }
+
+    TaskOutput run(const Frame& input, const TaskParams&) override
     {
         check(input.width() == 32 && input.height() == 32);
-        switch (task.type) {
+        switch (type_) {
         case TaskType::VehicleDetection:
-            return {VdOutput{{1}, {{0, 0, 24, 24}}, {0.9f}}, nullptr};
+            return VdOutput{{1}, {{0, 0, 24, 24}}, {0.9f}};
         case TaskType::PlateDetection:
-            return {PdOutput{{4, 4, 8, 8}, 0.9f}, nullptr};
+            return PdOutput{{4, 4, 8, 8}, 0.9f};
         case TaskType::PlateOcr:
-            return {PoOutput{"test", 0.9f}, nullptr};
+            return PoOutput{"test", 0.9f};
         case TaskType::VehicleTracking:
-            return {VtOutput{}, nullptr};
+            return VtOutput{};
         case TaskType::VehicleClassification:
-            return {VcOutput{}, nullptr};
+            return VcOutput{};
         default:
             throw std::logic_error("Unexpected task");
         }
     }
+
+    TaskType type_;
 };
 
 struct Sink final : ISink {
@@ -99,11 +105,24 @@ int main()
     seen.clear();
     config.sink = [&](auto& q) { return std::make_unique<Sink>(q, seen, false); };
     config.cpu = [](auto& q, auto finish) {
-        return std::make_unique<Executor>(TaskDevice::CPU, q, std::move(finish));
+        CPUExecutor::Config cpu{std::make_unique<Algorithm>(TaskType::VehicleTracking)};
+        return std::make_unique<CPUExecutor>(q, std::move(finish), std::move(cpu));
     };
     config.npu = [](auto& q, auto finish) {
-        return std::make_unique<Executor>(TaskDevice::NPU, q, std::move(finish));
+        NPUExecutor::Config npu;
+        for (auto type : {TaskType::VehicleDetection, TaskType::VehicleClassification,
+                          TaskType::PlateDetection, TaskType::PlateOcr})
+            npu.algorithms.push_back(std::make_unique<Algorithm>(type));
+        return std::make_unique<NPUExecutor>(q, std::move(finish), std::move(npu));
     };
+    {
+        auto wrong = config;
+        wrong.cpu = config.npu;
+        try {
+            Pipeline p(wrong);
+            check(false);
+        } catch (const std::invalid_argument&) {}
+    }
     {
         Pipeline p(config);
         p.start();

@@ -13,6 +13,7 @@ namespace vvision {
 class IScheduler {
 public:
     using GraphFactory = std::function<std::unique_ptr<TaskGraph>()>;
+    using ActiveContexts = std::list<std::shared_ptr<Context>>;
 
     // 队列由 Pipeline 持有；每帧通过 graph_factory 创建独立的任务图。
     IScheduler(BQueue<Frame>& data_queue,
@@ -26,11 +27,10 @@ public:
     void run();
 
     // 事件回调函数
-    using ActiveContexts = std::list<std::shared_ptr<Context>>;
     
     void    onTaskFinished(const WorkItem&, Result);                            // 任务完成，由 Executor  回调
     bool    onTaskAccepted(const WorkItem&);                                    // 入队成功，由 Scheduler 回调
-    bool    onTaskCancelled(const WorkItem&);                                   // 入队失败，由 Scheduler 回调
+    TaskIds onTaskCancelled(const WorkItem&);                                   // 入队失败，由 Scheduler 回调
     bool    onTaskRunning(const WorkItem&);                                     // 开始执行，由 Executor  回调
     bool    onContextAccepted(const std::shared_ptr<Context>&);                 // 接受上下文成功，由 Scheduler 回调
     bool    onContextRejected(const std::shared_ptr<Context>&);                 // 接受上下文失败，由 Scheduler 回调
