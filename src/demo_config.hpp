@@ -1,12 +1,11 @@
 #pragma once
 
 #include "framework/types.hpp"
+#include "workflow/mock_graph.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <optional>
 #include <string>
-#include <vector>
 
 namespace vvision {
 
@@ -34,19 +33,7 @@ struct DemoConfig {
         bool gpu;
     } executors;
 
-    struct Stage {
-        std::string name;
-        std::optional<std::size_t> after;
-        TaskDevice device;
-        std::uint64_t min_ms;
-        std::uint64_t max_ms;
-        float fail_rate;
-    };
-
-    struct Graph {
-        std::uint64_t seed;
-        std::vector<Stage> tasks;
-    } graph;
+    MockGraph graph;
 
     struct Output {
         bool show_config;

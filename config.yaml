@@ -22,7 +22,7 @@ pipeline:
   scheduler: fifo              # 按帧登记顺序选择就绪任务
   input_capacity: 30           # 输入队列满时拒绝新帧
   context_capacity: 30         # 输出队列满时调度器丢弃新帧
-  device_capacity: 1           # 每台设备独立的队列容量，每台设备最多一个在途任务
+  device_capacity: 60          # 各设备独立的等待队列，按 30 帧、每帧同一设备最多 2 个任务预留
 
 executors:
   cpu: true

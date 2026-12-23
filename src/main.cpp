@@ -7,52 +7,21 @@
 #include "framework/pipeline.hpp"
 #include "io/console_sink.hpp"
 #include "workflow/fifo_policy.hpp"
+#include "workflow/mock_graph.hpp"
 
 #include <chrono>
+#include <cstddef>
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
-#include <optional>
 #include <thread>
 #include <utility>
-#include <variant>
 
 using namespace vvision;
 using namespace std::chrono;
 
 namespace {
-
-// =============================================================================================
-// 每帧的模拟任务图
-// =============================================================================================
-
-// 与 mock_pipeline 一样，每帧分配一段连续的随机种子。阶段编号与实际派发顺序无关。
-std::uint64_t
-firstSeed(const DemoConfig::Graph& graph, const Frame& frame)
-{
-    return graph.seed + frame.id * graph.tasks.size();
-}
-
-std::size_t
-stageIndex(std::uint64_t first_seed, const Task& task)
-{
-    return std::get<MkParams>(task.params).seed - first_seed;
-}
-
-TaskList
-tasksAfter(const DemoConfig::Graph& graph, std::uint64_t first_seed, std::optional<std::size_t> parent)
-{
-    TaskList tasks;
-    for (std::size_t i = 0; i < graph.tasks.size(); ++i) {
-        const auto& stage = graph.tasks[i];
-        if (stage.after != parent)
-            continue;
-
-        MkParams params{first_seed + i, stage.min_ms, stage.max_ms, stage.fail_rate};
-        tasks.push_back(Task{stage.device, TaskType::Mock, params});
-    }
-    return tasks;
-}
 
 // =============================================================================================
 // 流水线组件装配
@@ -76,27 +45,16 @@ makePipelineConfig(const DemoConfig& config, ConsoleSink::Stats& stats)
     pipeline.context_capacity = config.pipeline.context_capacity;
     pipeline.device_capacity = config.pipeline.device_capacity;
 
-    // 各帧共享只读配置，回调按值保存当前帧的起始种子。
-    const auto graph = std::make_shared<const DemoConfig::Graph>(config.graph);
+    const auto graph = std::make_shared<const MockGraph>(config.graph);
     pipeline.policy = fifoPolicy;
-    pipeline.callbacks_factory = [graph](const Frame& frame) {
-        const auto seed = firstSeed(*graph, frame);
-        TaskCallbacks callbacks;
-        callbacks.onInitialized = [graph, seed] {
-            return tasksAfter(*graph, seed, std::nullopt);
-        };
-        callbacks.onCompleted = [graph, seed](const Task& task, const Result&) {
-            return tasksAfter(*graph, seed, stageIndex(seed, task));
-        };
-        return callbacks;
-    };
+    pipeline.callbacks_factory = makeMockCallbacksFactory(graph);
 
     pipeline.sink = [graph, options = config.output, &stats](auto& queue) {
         ConsoleSink::Config output;
         output.per_frame = options.per_frame;
         output.per_task = options.per_task;
-        output.task_name = [graph](const Frame& frame, const Task& task) {
-            return graph->tasks.at(stageIndex(firstSeed(*graph, frame), task)).name;
+        output.task_name = [graph](const Frame&, const Task& task) {
+            return graph->taskName(task);
         };
         return std::make_unique<ConsoleSink>(queue, std::move(output), stats);
     };

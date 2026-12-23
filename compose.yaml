@@ -1,0 +1,11 @@
+services:
+  pipeline:
+    platform: linux/arm64
+    build:
+      context: .
+      args:
+        BUILD_JOBS: ${BUILD_JOBS:-2}
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    read_only: true
+    network_mode: none

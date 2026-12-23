@@ -42,7 +42,7 @@ parseDevice(const std::string& name)
     throw std::invalid_argument("Unknown task device: " + name);
 }
 
-DemoConfig::Graph
+MockGraph
 readGraph(const YAML::Node& graph)
 {
     checkFields(graph, "graph", {"type", "seed", "tasks"});
@@ -53,7 +53,7 @@ readGraph(const YAML::Node& graph)
     if (!tasks.IsSequence() || tasks.size() == 0)
         throw std::invalid_argument("graph.tasks must be a non-empty list");
 
-    DemoConfig::Graph config;
+    MockGraph config;
     config.seed = graph["seed"].as<std::uint64_t>();
     std::unordered_map<std::string, std::size_t> indices;
     constexpr std::uint64_t max_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -61,7 +61,7 @@ readGraph(const YAML::Node& graph)
     for (const auto& node : tasks) {
         checkFields(node, "graph.tasks", {"name", "after", "device", "min_ms", "max_ms", "fail_rate"});
 
-        DemoConfig::Stage stage;
+        MockGraph::Stage stage;
         stage.name = node["name"].as<std::string>();
         stage.device = parseDevice(node["device"].as<std::string>());
         stage.min_ms = node["min_ms"].as<std::uint64_t>();

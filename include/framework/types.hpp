@@ -11,8 +11,6 @@
 #include <list>
 #include <memory>
 #include <optional>
-#include <stdint.h>
-#include <string>
 #include <variant>
 #include <vector>
 
@@ -23,8 +21,6 @@ namespace vvision {
 // ================================================
 
 using FrameId = std::uint64_t;                      // 帧编号
-using VehicleId = std::uint32_t;                    // 一张图片中的车辆编号
-using TrackId = std::uint64_t;                      // 车辆在连续帧中的追踪编号
 using Clock = std::chrono::steady_clock;            // 负责存储当前时间
 using TimePoint = Clock::time_point;                // 某一时刻的时间值
 
@@ -64,161 +60,31 @@ enum class TaskState {
 };
 
 enum class TaskType {
-    Mock,
-    PlateDetection,
-    PlateOcr,
-    VehicleClassification,
-    VehicleDetection,
-    VehicleTracking
-};
-
-// ================================================
-// 空占位算法
-// ================================================
-
-// 算法参数
-struct EpParams {
-    const bool param{false};
-};
-
-// 算法结果
-struct EpOutput {
-    const bool result{false};
-};
-
-// ================================================
-// 模拟冒烟算法
-// ================================================
-
-// 算法参数
-struct MkParams {
-    uint64_t seed{1749};
-    uint64_t min_delay_ms{500};
-    uint64_t max_delay_ms{2000};
-    float f_rate{0.1};
-};
-
-// 算法结果
-struct MkOutput {
-    bool Success;
-};
-
-// ================================================
-// 车牌检测算法
-// ================================================
-
-// 算法参数
-struct PdParams {
-    uint64_t v_id{};
-    cv::Rect2f v_roi;
-};
-
-// 算法结果
-struct PdOutput {
-    cv::Rect2f p_roi;
-    float conf;
-};
-
-// ================================================
-// 车牌识别算法
-// ================================================
-
-// 算法参数
-struct PoParams {
-    uint64_t v_id{};
-    cv::Rect2f p_roi;
-};
-
-// 算法结果
-struct PoOutput {
-    std::string plt_num;
-    float conf;
-};
-
-// ================================================
-// 车辆属性分类算法
-// ================================================
-
-// 车辆属性分类算法参数
-struct VcParams {
-    uint64_t v_id{};
-    cv::Rect2f v_roi{};
-};
-
-// 算法结果
-struct VcOutput {
-    std::vector<uint64_t> clss;
-    std::vector<float> confs;
-};
-
-// ================================================
-// 车辆检测算法
-// ================================================
-
-// 算法参数
-struct VdParams {
-    std::optional<cv::Rect2f> roi;
-};
-
-// 算法结果
-struct VdOutput {
-    std::vector<uint64_t> clss;
-    std::vector<cv::Rect2f> rois;
-    std::vector<float> confs;
-};
-
-// ================================================
-// 车辆追踪算法
-// ================================================
-
-// 追踪输入中的单个车辆目标
-struct VtTarget {
-    uint64_t v_id{};                            // 帧内车辆编号
-    cv::Rect2f bbox;                            // 车辆检测框
-    float confidence{};                         // 检测置信度
-    int class_id{-1};                           // 车辆类别
-};
-
-// 每帧更新一次追踪器；没有车辆时传入空列表。
-struct VtParams {
-    std::vector<VtTarget> targets;
-};
-
-// 当前帧中已关联到轨迹的车辆。v_id 沿用输入编号，不是 tracks 的下标。
-struct VtTrack {
-    uint64_t v_id{};                            // 帧内车辆编号，与 VtTarget 对应
-    TrackId track_id{};                         // 同一视频源内的跨帧轨迹编号
-    cv::Rect2f bbox;                            // 追踪器估计框，使用原图坐标
-};
-
-// 仅返回本帧已关联的目标，不包含纯预测轨迹。空列表表示成功但无匹配。
-struct VtOutput {
-    std::vector<VtTrack> tracks;
+    Mock
 };
 
 // ================================================
 // 任务参数与计算结果
 // ================================================
 
-using TaskParams = std::variant<
-    EpParams,
-    MkParams,
-    PdParams,
-    PoParams,
-    VcParams,
-    VdParams,
-    VtParams
->;
+// 默认参数为空。失败时用 EpOutput 表示没有有效输出。
+struct EpParams {};
+struct EpOutput {};
 
-using TaskOutput = std::variant<
-    EpOutput,
-    MkOutput,
-    PdOutput,
-    PoOutput,
-    VcOutput,
-    VdOutput,
-    VtOutput
->;
+struct MkParams {
+    std::uint64_t seed{1749};
+    std::uint64_t min_delay_ms{500};
+    std::uint64_t max_delay_ms{2000};
+    float         f_rate{0.1f};
+    std::size_t   stage{};          // 在任务图配置中的下标，与实际派发顺序无关
+};
+
+struct MkOutput {
+    bool Success;
+};
+
+using TaskParams = std::variant<EpParams, MkParams>;
+using TaskOutput = std::variant<EpOutput, MkOutput>;
 
 struct Task {
     const TaskDevice device;

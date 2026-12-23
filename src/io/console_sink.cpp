@@ -42,15 +42,7 @@ ConsoleSink::taskName(const Frame& frame, const Task& task) const
         }
     }
 
-    switch (task.type) {
-    case TaskType::Mock:                  return "Mock";
-    case TaskType::PlateDetection:        return "PlateDetection";
-    case TaskType::PlateOcr:              return "PlateOcr";
-    case TaskType::VehicleClassification: return "VehicleClassification";
-    case TaskType::VehicleDetection:      return "VehicleDetection";
-    case TaskType::VehicleTracking:       return "VehicleTracking";
-    }
-    return "Unknown";
+    return task.type == TaskType::Mock ? "Mock" : "Unknown";
 }
 
 // =============================================================================================
