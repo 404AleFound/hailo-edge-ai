@@ -9,6 +9,7 @@ option(BUILD_TESTING "Build the test suite" OFF)
 include(CTest)
 
 find_package(Threads REQUIRED)
+find_package(spdlog CONFIG REQUIRED)
 find_package(OpenCV QUIET COMPONENTS core)
 if(NOT OpenCV_FOUND)
     # Ubuntu 的 libopencv-core-dev 可独立使用，完整的 OpenCV 配置文件由 libopencv-dev 提供。
@@ -20,6 +21,8 @@ if(NOT OpenCV_FOUND)
 endif()
 
 add_library(vvision_core
+    src/common/logger.cpp
+
     src/framework/graph.cpp
     src/framework/context.cpp
     src/framework/scheduler.cpp
@@ -41,7 +44,7 @@ add_library(vvision_core
     src/workflow/fifo_policy.cpp
 )
 target_include_directories(vvision_core PUBLIC include ${OpenCV_INCLUDE_DIRS})
-target_link_libraries(vvision_core PUBLIC Threads::Threads ${OpenCV_LIBS})
+target_link_libraries(vvision_core PUBLIC Threads::Threads spdlog::spdlog ${OpenCV_LIBS})
 
 find_package(yaml-cpp CONFIG REQUIRED)
 add_executable(pipeline_demo

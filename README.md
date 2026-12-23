@@ -12,7 +12,7 @@ docker compose run --rm --build pipeline
 
 Compose 以只读方式挂载 `config.yaml`。仅修改配置时，重新执行 `docker compose run --rm pipeline` 即可。
 
-也可在具备 C++17、CMake 3.16 及以上版本、OpenCV Core 和 yaml-cpp 的环境中直接构建。
+也可在具备 C++17、CMake 3.16 及以上版本、OpenCV Core、spdlog 和 yaml-cpp 的环境中直接构建。
 
 ```sh
 cmake -S . -B build -DBUILD_TESTING=OFF

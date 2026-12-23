@@ -8,6 +8,7 @@ RUN apt-get update \
         cmake \
         g++ \
         libopencv-core-dev \
+        libspdlog-dev \
         libyaml-cpp-dev \
         ninja-build \
     && rm -rf /var/lib/apt/lists/*
@@ -35,6 +36,7 @@ FROM ubuntu:24.04 AS runtime
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libopencv-core406t64 \
+        libspdlog1.12 \
         libyaml-cpp0.8 \
     && rm -rf /var/lib/apt/lists/*
 
