@@ -1,4 +1,5 @@
 #include "framework/scheduler.hpp"
+#include "framework/context.hpp"
 
 #include <algorithm>
 #include <iostream>

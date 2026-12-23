@@ -1,5 +1,7 @@
 #pragma once
 
+#include "common/types.hpp"
+#include "framework/task.hpp"
 #include "io/sink.hpp"
 
 #include <cstddef>

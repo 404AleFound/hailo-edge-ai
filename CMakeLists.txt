@@ -45,8 +45,8 @@ target_link_libraries(vvision_core PUBLIC Threads::Threads ${OpenCV_LIBS})
 
 find_package(yaml-cpp CONFIG REQUIRED)
 add_executable(pipeline_demo
-    src/main.cpp
-    src/demo_config.cpp
+    src/app/main.cpp
+    src/app/config.cpp
 )
 target_link_libraries(pipeline_demo PRIVATE vvision_core yaml-cpp::yaml-cpp)
 

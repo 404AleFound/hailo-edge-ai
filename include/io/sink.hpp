@@ -1,6 +1,6 @@
 #pragma once
 
-#include "framework/bqueue.hpp"
+#include "common/bqueue.hpp"
 #include "framework/context.hpp"
 
 #include <memory>

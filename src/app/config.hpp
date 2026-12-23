@@ -1,6 +1,6 @@
 #pragma once
 
-#include "framework/types.hpp"
+#include "common/types.hpp"
 #include "workflow/mock_graph.hpp"
 
 #include <cstddef>

@@ -1,9 +1,11 @@
 #pragma once
 
+#include "common/bqueue.hpp"
+#include "common/types.hpp"
 #include "executor/executor.hpp"
-#include "framework/bqueue.hpp"
 #include "framework/scheduler.hpp"
-#include "framework/types.hpp"
+#include "framework/scheduling.hpp"
+#include "framework/task.hpp"
 #include "io/sink.hpp"
 #include "io/source.hpp"
 

@@ -1,4 +1,4 @@
-#include "demo_config.hpp"
+#include "config.hpp"
 
 #include <yaml-cpp/yaml.h>
 

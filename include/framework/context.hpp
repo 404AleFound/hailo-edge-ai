@@ -1,7 +1,8 @@
 #pragma once
 
-#include "framework/types.hpp"
+#include "common/types.hpp"
 #include "framework/graph.hpp"
+#include "framework/task.hpp"
 
 #include <condition_variable>
 #include <cstddef>

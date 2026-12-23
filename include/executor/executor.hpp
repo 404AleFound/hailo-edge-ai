@@ -1,9 +1,10 @@
 #pragma once
 
 #include "algorithm/algorithm.hpp"
-#include "framework/bqueue.hpp"
-#include "framework/context.hpp"
-#include "framework/types.hpp"
+#include "common/bqueue.hpp"
+#include "common/types.hpp"
+#include "framework/scheduling.hpp"
+#include "framework/task.hpp"
 #include "inference/backend.hpp"
 
 #include <functional>

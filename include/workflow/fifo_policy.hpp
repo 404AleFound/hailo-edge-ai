@@ -1,6 +1,7 @@
 #pragma once
 
-#include "framework/types.hpp"
+#include "common/types.hpp"
+#include "framework/scheduling.hpp"
 
 #include <optional>
 
