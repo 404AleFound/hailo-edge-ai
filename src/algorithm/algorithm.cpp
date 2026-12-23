@@ -1,11 +1,11 @@
-#include "algorithm/ialgorithm.hpp"
+#include "algorithm/algorithm.hpp"
 
 #include <stdexcept>
 
 namespace vvision {
 
 Result
-IAlgorithm::execute(const Frame& frame, const Task& task)
+Algorithm::execute(const Frame& frame, const Task& task)
 {
     if (task.type != taskType())
         throw std::invalid_argument("Task type does not match algorithm");

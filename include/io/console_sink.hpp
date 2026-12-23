@@ -1,6 +1,6 @@
 #pragma once
 
-#include "io/isink.hpp"
+#include "io/sink.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -8,7 +8,7 @@
 
 namespace vvision {
 
-class ConsoleSink final : public ISink {
+class ConsoleSink final : public Sink {
 public:
     struct Config {
         bool per_frame{true};

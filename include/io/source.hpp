@@ -9,12 +9,12 @@
 namespace vvision {
 
 // Pipeline 持有输入队列，在采集线程退出后关闭队列。
-class ISource {
+class Source {
 public:
-    explicit ISource(BQueue<Frame>& queue);
-    virtual ~ISource() = default;
-    ISource(const ISource&) = delete;
-    ISource& operator=(const ISource&) = delete;
+    explicit Source(BQueue<Frame>& queue);
+    virtual ~Source() = default;
+    Source(const Source&) = delete;
+    Source& operator=(const Source&) = delete;
 
     void run();
     void requestStop() noexcept;

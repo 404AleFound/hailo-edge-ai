@@ -1,4 +1,4 @@
-#include "inference/hailo_infer.hpp"
+#include "inference/hailo_backend.hpp"
 #include "hailo_model.hpp"
 
 #include <stdexcept>
@@ -13,10 +13,10 @@ HailoBackend::HailoBackend(std::chrono::milliseconds timeout) : timeout_(timeout
     device_ = hailort::VDevice::create_shared().expect("Cannot create Hailo VDevice");
 }
 
-IInferenceBackend::ModelPtr
+InferenceBackend::ModelPtr
 HailoBackend::loadModel(const std::string& path)
 {
-    return std::make_unique<detail::HailoInfer>(device_, path, timeout_);
+    return std::make_unique<detail::HailoModel>(device_, path, timeout_);
 }
 
 } // namespace vvision

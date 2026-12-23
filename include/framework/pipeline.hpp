@@ -4,8 +4,8 @@
 #include "framework/bqueue.hpp"
 #include "framework/scheduler.hpp"
 #include "framework/types.hpp"
-#include "io/isink.hpp"
-#include "io/isource.hpp"
+#include "io/sink.hpp"
+#include "io/source.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -20,8 +20,8 @@ namespace vvision {
 // Pipeline 持有各级队列，负责装配组件、绑定执行回调和管理工作线程。
 class Pipeline final {
 public:
-    using SourceFactory = std::function<std::unique_ptr<ISource>(BQueue<Frame>&)>;
-    using SinkFactory = std::function<std::unique_ptr<ISink>(ISink::ContextQueue&)>;
+    using SourceFactory   = std::function<std::unique_ptr<Source>(BQueue<Frame>&)>;
+    using SinkFactory     = std::function<std::unique_ptr<Sink>(Sink::ContextQueue&)>;
     using ExecutorFactory = std::function<std::unique_ptr<Executor>(
         BQueue<WorkItem>&, Executor::StartCallback, Executor::FinishCallback)>;
 
@@ -76,14 +76,14 @@ private:
 
     // Scheduler 引用以下五个队列，队列须先于 Scheduler 构造并晚于它析构。
     BQueue<Frame>       frames_;
-    ISink::ContextQueue contexts_;
+    Sink::ContextQueue  contexts_;
     Device              cpu_;
     Device              npu_;
     Device              gpu_;
 
-    Scheduler                scheduler_;
-    std::unique_ptr<ISource> source_;
-    std::unique_ptr<ISink>   sink_;
+    Scheduler               scheduler_;
+    std::unique_ptr<Source> source_;
+    std::unique_ptr<Sink>   sink_;
 
     std::thread source_thread_;
     std::thread scheduler_thread_;

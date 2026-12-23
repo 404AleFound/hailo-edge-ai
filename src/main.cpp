@@ -1,12 +1,12 @@
 #include "demo_config.hpp"
 
 #include "algorithm/mock.hpp"
-#include "executor/executor_cpu.hpp"
-#include "executor/executor_gpu.hpp"
-#include "executor/executor_npu.hpp"
+#include "executor/cpu_executor.hpp"
+#include "executor/gpu_executor.hpp"
+#include "executor/npu_executor.hpp"
 #include "framework/pipeline.hpp"
-#include "io/sink_console.hpp"
-#include "workflow/scheduler_fifo.hpp"
+#include "io/console_sink.hpp"
+#include "workflow/fifo_policy.hpp"
 
 #include <chrono>
 #include <exception>
@@ -102,11 +102,11 @@ makePipelineConfig(const DemoConfig& config, ConsoleSink::Stats& stats)
     };
 
     if (config.executors.cpu)
-        pipeline.cpu = makeExecutorWithMock<CPUExecutor>;
+        pipeline.cpu = makeExecutorWithMock<CpuExecutor>;
     if (config.executors.npu)
-        pipeline.npu = makeExecutorWithMock<NPUExecutor>;
+        pipeline.npu = makeExecutorWithMock<NpuExecutor>;
     if (config.executors.gpu)
-        pipeline.gpu = makeExecutorWithMock<GPUExecutor>;
+        pipeline.gpu = makeExecutorWithMock<GpuExecutor>;
 
     return pipeline;
 }

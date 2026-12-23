@@ -1,10 +1,10 @@
 #pragma once
 
-#include "algorithm/ialgorithm.hpp"
+#include "algorithm/algorithm.hpp"
 #include "framework/bqueue.hpp"
 #include "framework/context.hpp"
 #include "framework/types.hpp"
-#include "inference/iinference_backend.hpp"
+#include "inference/backend.hpp"
 
 #include <functional>
 #include <memory>
@@ -22,8 +22,8 @@ public:
     using FinishCallback = std::function<void(const WorkItem&, Result)>;
 
     // 计算资源
-    using AlgorithmPtr = std::unique_ptr<IAlgorithm>;
-    using BackendPtr   = std::unique_ptr<IInferenceBackend>;
+    using AlgorithmPtr = std::unique_ptr<Algorithm>;
+    using BackendPtr   = std::unique_ptr<InferenceBackend>;
 
     virtual ~Executor() = default;
     Executor(const Executor&) = delete;
@@ -60,7 +60,7 @@ protected:
     void onTaskFinished(const WorkItem&, Result);
 
     // 算法查询与执行
-    IAlgorithm& getAlgorithm(TaskType);    // 获取已注册的算法
+    Algorithm& getAlgorithm(TaskType);    // 获取已注册的算法
     Result execute(const WorkItem&);      // 同步执行任务，异常封装为失败结果
 
 private:

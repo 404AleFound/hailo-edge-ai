@@ -1,6 +1,6 @@
 #pragma once
 
-#include "inference/iinference_model.hpp"
+#include "inference/model.hpp"
 
 #include <hailo/hailort.hpp>
 
@@ -12,9 +12,9 @@
 namespace vvision::detail {
 
 // 一个模型独占一组绑定和缓冲区，仅由所属 Executor 的工作线程调用。
-class HailoInfer final : public IInferenceModel {
+class HailoModel final : public InferenceModel {
 public:
-    HailoInfer(std::shared_ptr<hailort::VDevice> device, const std::string& path,
+    HailoModel(std::shared_ptr<hailort::VDevice> device, const std::string& path,
                std::chrono::milliseconds timeout);
 
     cv::Size inputSize() const override { return size_; }

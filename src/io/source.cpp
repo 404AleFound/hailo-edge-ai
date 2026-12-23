@@ -1,13 +1,13 @@
-#include "io/isource.hpp"
+#include "io/source.hpp"
 
 #include <iostream>
 #include <utility>
 
 namespace vvision {
 
-ISource::ISource(BQueue<Frame>& queue) : queue_(queue) {}
+Source::Source(BQueue<Frame>& queue) : queue_(queue) {}
 
-void ISource::run()
+void Source::run()
 {
     while (!stopRequested()) {
         auto frame = read();
@@ -18,12 +18,12 @@ void ISource::run()
     }
 }
 
-void ISource::requestStop() noexcept
+void Source::requestStop() noexcept
 {
     stop_.store(true);
 }
 
-bool ISource::stopRequested() const noexcept
+bool Source::stopRequested() const noexcept
 {
     return stop_.load();
 }

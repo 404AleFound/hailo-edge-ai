@@ -1,4 +1,4 @@
-#include "io/sink_console.hpp"
+#include "io/console_sink.hpp"
 
 #include <chrono>
 #include <iomanip>
@@ -23,7 +23,7 @@ deviceName(TaskDevice device)
 } // namespace
 
 ConsoleSink::ConsoleSink(ContextQueue& queue, Config config, Stats& total)
-    : ISink(queue), config_(std::move(config)), total_(total) {}
+    : Sink(queue), config_(std::move(config)), total_(total) {}
 
 // =============================================================================================
 // 任务名称

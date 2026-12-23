@@ -1,12 +1,12 @@
 #pragma once
 
-#include "algorithm/ialgorithm.hpp"
+#include "algorithm/algorithm.hpp"
 
 #include <memory>
 
 namespace vvision {
 
-class VehicleTracker final : public IAlgorithm {
+class VehicleTracker final : public Algorithm {
 public:
     VehicleTracker();
 

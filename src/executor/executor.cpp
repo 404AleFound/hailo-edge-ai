@@ -86,7 +86,7 @@ Executor::onTaskFinished(const WorkItem& item, Result result)
     on_finish_(item, std::move(result));
 }
 
-IAlgorithm&
+Algorithm&
 Executor::getAlgorithm(TaskType type)
 {
     const auto it = algorithms_.find(type);

@@ -1,4 +1,4 @@
-#include "workflow/scheduler_fifo.hpp"
+#include "workflow/fifo_policy.hpp"
 #include "framework/context.hpp"
 
 namespace vvision {

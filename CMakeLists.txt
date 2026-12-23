@@ -17,19 +17,19 @@ add_library(vvision_core
     src/framework/pipeline.cpp
 
     src/executor/executor.cpp
-    src/executor/executor_cpu.cpp
-    src/executor/executor_npu.cpp
-    src/executor/executor_gpu.cpp
+    src/executor/cpu_executor.cpp
+    src/executor/npu_executor.cpp
+    src/executor/gpu_executor.cpp
 
-    src/algorithm/ialgorithm.cpp
+    src/algorithm/algorithm.cpp
     src/algorithm/mock.cpp
 
-    src/io/isource.cpp
-    src/io/isink.cpp
-    src/io/sink_console.cpp
+    src/io/source.cpp
+    src/io/sink.cpp
+    src/io/console_sink.cpp
 
-    src/workflow/graph_vehicle.cpp
-    src/workflow/scheduler_fifo.cpp
+    src/workflow/vehicle_graph.cpp
+    src/workflow/fifo_policy.cpp
 )
 target_include_directories(vvision_core PUBLIC include ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(vvision_core PUBLIC Threads::Threads ${OpenCV_LIBS})
@@ -39,7 +39,7 @@ find_package(HailoRT CONFIG QUIET)
 if(TARGET HailoRT::libhailort)
     add_library(vvision_hailo
         src/inference/hailo_backend.cpp
-        src/inference/hailo_infer.cpp
+        src/inference/hailo_model.cpp
     )
     target_link_libraries(vvision_hailo PUBLIC vvision_core PRIVATE HailoRT::libhailort)
 endif()

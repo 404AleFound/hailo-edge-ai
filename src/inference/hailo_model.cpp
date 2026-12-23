@@ -17,7 +17,7 @@ allocateBuffer(std::size_t bytes)
 
 } // namespace
 
-HailoInfer::HailoInfer(std::shared_ptr<hailort::VDevice> device, const std::string& path,
+HailoModel::HailoModel(std::shared_ptr<hailort::VDevice> device, const std::string& path,
                        std::chrono::milliseconds timeout)
     : device_(std::move(device)),
       model_(device_->create_infer_model(path).expect("Cannot load HEF " + path)),
@@ -56,8 +56,8 @@ HailoInfer::HailoInfer(std::shared_ptr<hailort::VDevice> device, const std::stri
     bindings_ = configured_.create_bindings(buffers).expect("Cannot bind HEF buffers");
 }
 
-IInferenceModel::OutputMap
-HailoInfer::infer(const cv::Mat& input)
+InferenceModel::OutputMap
+HailoModel::infer(const cv::Mat& input)
 {
     if (input.size() != size_ || input.type() != type_)
         throw std::invalid_argument("Input image does not match HEF size or type");

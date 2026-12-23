@@ -4,11 +4,11 @@
 
 namespace vvision {
 
-class IAlgorithm {
+class Algorithm {
 public:
-    virtual ~IAlgorithm() = default;
-    IAlgorithm(const IAlgorithm&) = delete;
-    IAlgorithm& operator=(const IAlgorithm&) = delete;
+    virtual ~Algorithm() = default;
+    Algorithm(const Algorithm&) = delete;
+    Algorithm& operator=(const Algorithm&) = delete;
 
     // 算法支持的任务类型
     virtual TaskType taskType() const = 0;
@@ -17,7 +17,7 @@ public:
     Result execute(const Frame& frame, const Task& task);
 
 protected:
-    IAlgorithm() = default;
+    Algorithm() = default;
 
 private:
     // 使用标准算法输入和输出，允许追踪等算法维护跨帧状态

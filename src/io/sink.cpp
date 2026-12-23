@@ -1,10 +1,10 @@
-#include "io/isink.hpp"
+#include "io/sink.hpp"
 
 namespace vvision {
 
-ISink::ISink(ContextQueue& queue) : queue_(queue) {}
+Sink::Sink(ContextQueue& queue) : queue_(queue) {}
 
-void ISink::run()
+void Sink::run()
 {
     // 出队即释放队列槽位，局部强引用保持到本次输出结束。
     while (auto context = queue_.waitPop()) {

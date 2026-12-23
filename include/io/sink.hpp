@@ -8,14 +8,14 @@
 namespace vvision {
 
 // 单个输出线程按 Context 登记顺序消费。
-class ISink {
+class Sink {
 public:
     using ContextQueue = BQueue<std::shared_ptr<Context>>;
 
-    explicit ISink(ContextQueue& queue);
-    virtual ~ISink() = default;
-    ISink(const ISink&) = delete;
-    ISink& operator=(const ISink&) = delete;
+    explicit Sink(ContextQueue& queue);
+    virtual ~Sink() = default;
+    Sink(const Sink&) = delete;
+    Sink& operator=(const Sink&) = delete;
 
     void run();
 
