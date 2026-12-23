@@ -1,9 +1,9 @@
 #include "demo_config.hpp"
 
 #include "algorithm/mock.hpp"
-#include "executor/cpu_executor.hpp"
-#include "executor/gpu_executor.hpp"
-#include "executor/npu_executor.hpp"
+#include "executor/executor_cpu.hpp"
+#include "executor/executor_gpu.hpp"
+#include "executor/executor_npu.hpp"
 #include "framework/pipeline.hpp"
 #include "io/console_sink.hpp"
 #include "workflow/fifo_policy.hpp"

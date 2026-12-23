@@ -26,9 +26,9 @@ add_library(vvision_core
     src/framework/pipeline.cpp
 
     src/executor/executor.cpp
-    src/executor/cpu_executor.cpp
-    src/executor/npu_executor.cpp
-    src/executor/gpu_executor.cpp
+    src/executor/executor_cpu.cpp
+    src/executor/executor_gpu.cpp
+    src/executor/executor_npu.cpp
 
     src/algorithm/algorithm.cpp
     src/algorithm/mock.cpp

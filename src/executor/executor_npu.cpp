@@ -1,4 +1,4 @@
-#include "executor/npu_executor.hpp"
+#include "executor/executor_npu.hpp"
 
 #include <utility>
 
