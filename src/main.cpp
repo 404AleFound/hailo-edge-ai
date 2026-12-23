@@ -1,9 +1,12 @@
 #include "demo_config.hpp"
-#include "vision/executor_cpu.hpp"
-#include "vision/executor_gpu.hpp"
-#include "vision/executor_npu.hpp"
-#include "vision/pipeline.hpp"
-#include "vision/sink_console.hpp"
+
+#include "algorithm/mock.hpp"
+#include "executor/executor_cpu.hpp"
+#include "executor/executor_gpu.hpp"
+#include "executor/executor_npu.hpp"
+#include "framework/pipeline.hpp"
+#include "io/sink_console.hpp"
+#include "workflow/scheduler_fifo.hpp"
 
 #include <chrono>
 #include <exception>
@@ -25,52 +28,45 @@ namespace {
 
 // 与 mock_pipeline 一样，每帧分配一段连续的随机种子。阶段编号与实际派发顺序无关。
 std::uint64_t
-firstSeed(const DemoConfig::Graph& graph, const  Frame&frame)
+firstSeed(const DemoConfig::Graph& graph, const Frame& frame)
 {
     return graph.seed + frame.id * graph.tasks.size();
 }
 
 std::size_t
-stageIndex(const DemoConfig::Graph& graph, const Frame& frame, const Task& task)
+stageIndex(std::uint64_t first_seed, const Task& task)
 {
-    return std::get<MkParams>(task.params).seed - firstSeed(graph, frame);
+    return std::get<MkParams>(task.params).seed - first_seed;
 }
 
-class MockGraph final : public TaskGraph {
-public:
-    explicit MockGraph(const DemoConfig::Graph& graph) : graph_(graph) {}
+TaskList
+tasksAfter(const DemoConfig::Graph& graph, std::uint64_t first_seed, std::optional<std::size_t> parent)
+{
+    TaskList tasks;
+    for (std::size_t i = 0; i < graph.tasks.size(); ++i) {
+        const auto& stage = graph.tasks[i];
+        if (stage.after != parent)
+            continue;
 
-private:
-    TaskList tasksAfter(const Frame& frame, std::optional<std::size_t> parent) const
-    {
-        TaskList tasks;
-        for (std::size_t i = 0; i < graph_.tasks.size(); ++i) {
-            const auto& stage = graph_.tasks[i];
-            if (stage.after != parent)
-                continue;
-
-            MkParams params{firstSeed(graph_, frame) + i, stage.min_ms, stage.max_ms, stage.fail_rate};
-            tasks.push_back(Task{stage.device, TaskType::Mock, params});
-        }
-        return tasks;
+        MkParams params{first_seed + i, stage.min_ms, stage.max_ms, stage.fail_rate};
+        tasks.push_back(Task{stage.device, TaskType::Mock, params});
     }
-
-    TaskList onInitialize(const Frame& frame) const override
-    {
-        return tasksAfter(frame, std::nullopt);
-    }
-
-    TaskList onCompleted(const Frame& frame, const Task& task, const Result&) const override
-    {
-        return tasksAfter(frame, stageIndex(graph_, frame, task));
-    }
-
-    const DemoConfig::Graph& graph_;
-};
+    return tasks;
+}
 
 // =============================================================================================
 // 流水线组件装配
 // =============================================================================================
+
+template <class DeviceExecutor>
+std::unique_ptr<Executor>
+makeExecutorWithMock(BQueue<WorkItem>& queue, Executor::StartCallback start,
+                     Executor::FinishCallback finish)
+{
+    auto executor = std::make_unique<DeviceExecutor>(queue, std::move(start), std::move(finish));
+    executor->registerAlgorithm(std::make_unique<MockAlgorithm>());
+    return executor;
+}
 
 Pipeline::Config
 makePipelineConfig(const DemoConfig& config, ConsoleSink::Stats& stats)
@@ -80,32 +76,37 @@ makePipelineConfig(const DemoConfig& config, ConsoleSink::Stats& stats)
     pipeline.context_capacity = config.pipeline.context_capacity;
     pipeline.device_capacity = config.pipeline.device_capacity;
 
-    pipeline.source = nullptr;      // 手动送帧，不启动 Source 线程
-    pipeline.sink = [&config, &stats](auto& queue) {
+    // 各帧共享只读配置，回调按值保存当前帧的起始种子。
+    const auto graph = std::make_shared<const DemoConfig::Graph>(config.graph);
+    pipeline.policy = fifoPolicy;
+    pipeline.callbacks_factory = [graph](const Frame& frame) {
+        const auto seed = firstSeed(*graph, frame);
+        TaskCallbacks callbacks;
+        callbacks.onInitialized = [graph, seed] {
+            return tasksAfter(*graph, seed, std::nullopt);
+        };
+        callbacks.onCompleted = [graph, seed](const Task& task, const Result&) {
+            return tasksAfter(*graph, seed, stageIndex(seed, task));
+        };
+        return callbacks;
+    };
+
+    pipeline.sink = [graph, options = config.output, &stats](auto& queue) {
         ConsoleSink::Config output;
-        output.per_frame = config.output.per_frame;
-        output.per_task = config.output.per_task;
-        output.task_name = [graph = config.graph](const Frame& frame, const Task& task) {
-            return graph.tasks.at(stageIndex(graph, frame, task)).name;
+        output.per_frame = options.per_frame;
+        output.per_task = options.per_task;
+        output.task_name = [graph](const Frame& frame, const Task& task) {
+            return graph->tasks.at(stageIndex(firstSeed(*graph, frame), task)).name;
         };
         return std::make_unique<ConsoleSink>(queue, std::move(output), stats);
     };
-    pipeline.graph_factory = [&config] {
-        return std::make_unique<MockGraph>(config.graph);
-    };
 
     if (config.executors.cpu)
-        pipeline.cpu = [](auto& queue, auto finish) {
-            return std::make_unique<CPUExecutor>(queue, std::move(finish));
-        };
+        pipeline.cpu = makeExecutorWithMock<CPUExecutor>;
     if (config.executors.npu)
-        pipeline.npu = [](auto& queue, auto finish) {
-            return std::make_unique<NPUExecutor>(queue, std::move(finish));
-        };
+        pipeline.npu = makeExecutorWithMock<NPUExecutor>;
     if (config.executors.gpu)
-        pipeline.gpu = [](auto& queue, auto finish) {
-            return std::make_unique<GPUExecutor>(queue, std::move(finish));
-        };
+        pipeline.gpu = makeExecutorWithMock<GPUExecutor>;
 
     return pipeline;
 }

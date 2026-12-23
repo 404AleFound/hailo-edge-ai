@@ -1,7 +1,7 @@
 #pragma once
 
-#include "core/ialgorithm.hpp"
-#include "core/iinference_model.hpp"
+#include "algorithm/ialgorithm.hpp"
+#include "inference/iinference_model.hpp"
 
 #include <memory>
 

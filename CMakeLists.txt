@@ -11,21 +11,25 @@ find_package(Threads REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core)
 
 add_library(vvision_core
-    src/core/graph.cpp
-    src/core/context.cpp
-    src/core/isource.cpp
-    src/core/isink.cpp
-    src/core/scheduler.cpp
-    src/core/iexecutor.cpp
-    src/core/ialgorithm.cpp
+    src/framework/graph.cpp
+    src/framework/context.cpp
+    src/framework/scheduler.cpp
+    src/framework/pipeline.cpp
+
+    src/executor/executor.cpp
+    src/executor/executor_cpu.cpp
+    src/executor/executor_npu.cpp
+    src/executor/executor_gpu.cpp
+
+    src/algorithm/ialgorithm.cpp
     src/algorithm/mock.cpp
-    src/vision/executor_cpu.cpp
-    src/vision/executor_npu.cpp
-    src/vision/executor_gpu.cpp
-    src/vision/graph_vehicle.cpp
-    src/vision/fifo_scheduler.cpp
-    src/vision/sink_console.cpp
-    src/vision/pipeline.cpp
+
+    src/io/isource.cpp
+    src/io/isink.cpp
+    src/io/sink_console.cpp
+
+    src/workflow/graph_vehicle.cpp
+    src/workflow/scheduler_fifo.cpp
 )
 target_include_directories(vvision_core PUBLIC include ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(vvision_core PUBLIC Threads::Threads ${OpenCV_LIBS})
@@ -33,7 +37,10 @@ target_link_libraries(vvision_core PUBLIC Threads::Threads ${OpenCV_LIBS})
 # HailoRT 可选。纯 Mock 流水线和核心库均不依赖 NPU 运行时。
 find_package(HailoRT CONFIG QUIET)
 if(TARGET HailoRT::libhailort)
-    add_library(vvision_hailo src/algorithm/hailo_infer.cpp)
+    add_library(vvision_hailo
+        src/inference/hailo_backend.cpp
+        src/inference/hailo_infer.cpp
+    )
     target_link_libraries(vvision_hailo PUBLIC vvision_core PRIVATE HailoRT::libhailort)
 endif()
 

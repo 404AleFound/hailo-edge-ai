@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/ialgorithm.hpp"
+#include "algorithm/ialgorithm.hpp"
 
 namespace vvision {
 
